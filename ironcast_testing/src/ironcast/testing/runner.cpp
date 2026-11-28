@@ -15,7 +15,8 @@ namespace ironcast::testing {
     // anonymous namespace: Test befriends it.
     class Runner : public Plugin {
         Test& test_;
-        // The body and steps queued but not yet run; the app exits when it drops to 0.
+        Task task_;
+        // The body and steps not yet finished; the app exits when it drops to 0.
         int pending_ = 0;
 
         // Runs step after delay dispatches, recording a failed REQUIRE or an exception as a failure.
@@ -42,7 +43,16 @@ namespace ironcast::testing {
 
         void install(Ironcast& app) override {
             test_.start_ = [&app, this](uint64_t delay) {
-                post(app, delay, [this] { test_.body(); });
+                pending_ += 1;
+                app.add_action([&app, this] {
+                    task_ = test_.run();
+                    task_.handle.promise().onDone = [&app, this] {
+                        if (--pending_ == 0) {
+                            app.exit();
+                        }
+                    };
+                    task_.handle.resume();
+                }, delay);
             };
             test_.after_ = [&app, this](uint64_t frames, fu2::unique_function<void()> step) {
                 post(app, frames, std::move(step));
