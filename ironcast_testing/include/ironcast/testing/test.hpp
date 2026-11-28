@@ -22,10 +22,11 @@ namespace ironcast::testing {
     class Test {
         std::string name_;
         fu2::unique_function<void(uint64_t)> start_;
+        fu2::unique_function<void(uint64_t, fu2::unique_function<void()>)> after_;
 
         // Sets the name, so fixtures need no constructor.
         friend void add_test(std::string name, std::unique_ptr<Test> test);
-        // Sets start_.
+        // Sets start_ and after_.
         friend class Runner;
 
     public:
@@ -40,6 +41,9 @@ namespace ironcast::testing {
     protected:
         // Runs the body after delay dispatches. Called once, from setup() or anything it connected.
         void start(uint64_t delay = 0);
+        // Runs step frames later (1 = next frame, after this frame's layout), from the body or another step.
+        // The app exits once the body and every step have run.
+        void after(uint64_t frames, fu2::unique_function<void()> step);
     };
 
     // The default fixture: one window, headless (NullBackend), whose root widget is make_scene(); the body

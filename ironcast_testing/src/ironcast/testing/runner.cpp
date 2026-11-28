@@ -15,24 +15,37 @@ namespace ironcast::testing {
     // anonymous namespace: Test befriends it.
     class Runner : public Plugin {
         Test& test_;
+        // The body and steps queued but not yet run; the app exits when it drops to 0.
+        int pending_ = 0;
+
+        // Runs step after delay dispatches, recording a failed REQUIRE or an exception as a failure.
+        void post(Ironcast& app, uint64_t delay, fu2::unique_function<void()> step) {
+            pending_ += 1;
+            app.add_action([&app, this, step = std::move(step)]() mutable {
+                try {
+                    step();
+                } catch (const RequireFailed&) {
+                    // Already recorded by REQUIRE.
+                } catch (const std::exception& e) {
+                    fail(std::format("uncaught exception: {}", e.what()));
+                } catch (...) {
+                    fail("uncaught exception");
+                }
+                if (--pending_ == 0) {
+                    app.exit();
+                }
+            }, delay);
+        }
 
     public:
         explicit Runner(Test& test) : test_(test) {}
 
         void install(Ironcast& app) override {
             test_.start_ = [&app, this](uint64_t delay) {
-                app.add_action([&app, this] {
-                    try {
-                        test_.body();
-                    } catch (const RequireFailed&) {
-                        // Already recorded by REQUIRE.
-                    } catch (const std::exception& e) {
-                        fail(std::format("uncaught exception: {}", e.what()));
-                    } catch (...) {
-                        fail("uncaught exception");
-                    }
-                    app.exit();
-                }, delay);
+                post(app, delay, [this] { test_.body(); });
+            };
+            test_.after_ = [&app, this](uint64_t frames, fu2::unique_function<void()> step) {
+                post(app, frames, std::move(step));
             };
             test_.setup(app);
         }

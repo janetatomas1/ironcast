@@ -56,6 +56,18 @@ IRONCAST_TEST(Centred, "layout", "button_drawn") {
     CHECK_NEAR(min.y - scene().drawn_min().y, button.y(), slack);
 }
 
+// Steps across frames: each width change is laid out by the next frame.
+IRONCAST_TEST(Centred, "layout", "button_resized") {
+    scene().button.width(50_pcts);
+    after(1, [this] {
+        CHECK_NEAR(scene().button.width(), scene().width() * 0.5f, slack);
+        scene().button.width(10_pcts);
+        after(1, [this] {
+            CHECK_NEAR(scene().button.width(), scene().width() * 0.1f, slack);
+        });
+    });
+}
+
 IRONCAST_TEST(SmallCentred, "layout", "small_window") {
     CHECK(scene().width() <= 400);
     CHECK(scene().height() <= 300);

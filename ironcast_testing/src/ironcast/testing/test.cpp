@@ -22,6 +22,11 @@ namespace ironcast::testing {
         start(delay);
     }
 
+    void Test::after(uint64_t frames, fu2::unique_function<void()> step) {
+        IRONCAST_DEBUG_ASSERT(after_ != nullptr, "Test::after called outside a run");
+        after_(frames, std::move(step));
+    }
+
     void WindowTest::setup(Ironcast& app) {
         app.set_backend_factory([](const WindowConfig& config) {
             return std::make_unique<opengl::Backend>(config);
