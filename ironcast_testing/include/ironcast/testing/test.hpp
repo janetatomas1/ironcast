@@ -8,6 +8,7 @@
 #include <function2/function2.hpp>
 
 #include <ironcast/signal.hpp>
+#include <ironcast/testing/task.hpp>
 #include <ironcast/widget.hpp>
 #include <ironcast/windowconfig.hpp>
 
@@ -35,10 +36,16 @@ namespace ironcast::testing {
         [[nodiscard]] const std::string& name() const;
         // Prepares the app, then calls start(). Default: nothing to prepare, the body runs right away.
         virtual void setup(Ironcast& app);
-        // The checks. The app exits after it.
-        virtual void body() = 0;
+        // The checks, for a test that runs in one frame.
+        virtual void body() {}
+        // The checks, for a test that waits for frames (co_await frames(n)). Default: body().
+        virtual Task run();
 
     protected:
+        // co_await frames(n) continues n frames later; 1 = the next frame, after this one's layout.
+        static Frames frames(uint64_t count) {
+            return {count};
+        }
         // Runs the body after delay dispatches. Called once, from setup() or anything it connected.
         void start(uint64_t delay = 0);
         // Runs step frames later (1 = next frame, after this frame's layout), from the body or another step.

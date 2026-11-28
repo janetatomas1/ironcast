@@ -22,6 +22,11 @@ namespace ironcast::testing {
         start(delay);
     }
 
+    Task Test::run() {
+        body();
+        co_return;
+    }
+
     void Test::after(uint64_t frames, fu2::unique_function<void()> step) {
         IRONCAST_DEBUG_ASSERT(after_ != nullptr, "Test::after called outside a run");
         after_(frames, std::move(step));
