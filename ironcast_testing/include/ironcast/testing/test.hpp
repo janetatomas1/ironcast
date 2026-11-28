@@ -1,36 +1,69 @@
 #pragma once
 
 #include <concepts>
+#include <cstdint>
 #include <memory>
 #include <string>
 
+#include <function2/function2.hpp>
+
+#include <ironcast/signal.hpp>
 #include <ironcast/widget.hpp>
 #include <ironcast/windowconfig.hpp>
 
+namespace ironcast {
+    class Ironcast;
+}
+
 namespace ironcast::testing {
-    // One test. Usually written with IRONCAST_TEST; derive from it directly (as a fixture) to change the
-    // window or share setup between tests. Running it is the runner's job.
+    // One test: a body run inside a running app. It assumes nothing about the app: setup() adds whatever the
+    // test needs (windows, plugins, ...) and calls start() once it is ready. Usually written with
+    // IRONCAST_TEST; derive from it (as a fixture) to set up the app differently.
     class Test {
         std::string name_;
+        fu2::unique_function<void(uint64_t)> start_;
 
         // Sets the name, so fixtures need no constructor.
         friend void add_test(std::string name, std::unique_ptr<Test> test);
+        // Sets start_.
+        friend class Runner;
 
     public:
         virtual ~Test() = default;
 
         [[nodiscard]] const std::string& name() const;
+        // Prepares the app, then calls start(). Default: nothing to prepare, the body runs right away.
+        virtual void setup(Ironcast& app);
+        // The checks. The app exits after it.
+        virtual void body() = 0;
+
+    protected:
+        // Runs the body after delay dispatches. Called once, from setup() or anything it connected.
+        void start(uint64_t delay = 0);
+    };
+
+    // The default fixture: one window, headless (NullBackend), whose root widget is make_scene(); the body
+    // runs once the scene has been laid out. Override config() for another window, setup() for more.
+    class WindowTest : public Test {
+        // Dispatches between the window opening and the body: the root widget is swapped in, then laid out.
+        static constexpr uint64_t settleFrames = 2;
+
+        uint64_t windowId_ = 0;
+        Connection windowAdded_;
+
+    public:
+        void setup(Ironcast& app) override;
         // The test's window. Default: 1280x720, not maximized, titled with the test's name.
         [[nodiscard]] virtual WindowConfig config() const;
         // Builds the root widget of the test's window.
         [[nodiscard]] virtual std::unique_ptr<Widget> make_scene() = 0;
-        // Runs the checks once the scene has been laid out.
-        virtual void body() = 0;
+        // The test's window, valid in body().
+        [[nodiscard]] uint64_t window_id() const;
     };
 
-    // A test whose window shows a Scene, reachable from the body as scene().
+    // A WindowTest whose window shows a Scene, reachable from the body as scene().
     template<std::derived_from<Widget> Scene>
-    class SceneTest : public Test {
+    class SceneTest : public WindowTest {
         Scene* scene_ = nullptr;
 
     public:
@@ -46,8 +79,8 @@ namespace ironcast::testing {
         }
     };
 
-    // What IRONCAST_TEST derives from: a widget becomes SceneTest<widget>, a Test subclass (fixture) is used
-    // as it is.
+    // What IRONCAST_TEST derives from: a widget becomes SceneTest<widget> (the default fixture), a Test
+    // subclass (own fixture) is used as it is.
     template<typename Fixture>
     struct FixtureBase {
         static_assert(

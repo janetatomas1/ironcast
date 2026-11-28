@@ -5,19 +5,40 @@
 #include <string_view>
 #include <vector>
 
-#include <SDL3/SDL.h>
-
 #include "ironcast/ironcast.hpp"
-#include "ironcast/nullbackend.hpp"
-#include "ironcast/window.hpp"
+#include "ironcast/plugin.hpp"
 #include "ironcast/testing/check.hpp"
 #include "ironcast/testing/runner.hpp"
 
 namespace ironcast::testing {
-    namespace {
-        // Dispatches between the window opening and the body: the root widget is swapped in, then laid out.
-        constexpr uint64_t settleFrames = 2;
+    // Runs one test: lets it set up the app, runs its body once it starts, then ends the app. Not in the
+    // anonymous namespace: Test befriends it.
+    class Runner : public Plugin {
+        Test& test_;
 
+    public:
+        explicit Runner(Test& test) : test_(test) {}
+
+        void install(Ironcast& app) override {
+            test_.start_ = [&app, this](uint64_t delay) {
+                app.add_action([&app, this] {
+                    try {
+                        test_.body();
+                    } catch (const RequireFailed&) {
+                        // Already recorded by REQUIRE.
+                    } catch (const std::exception& e) {
+                        fail(std::format("uncaught exception: {}", e.what()));
+                    } catch (...) {
+                        fail("uncaught exception");
+                    }
+                    app.exit();
+                }, delay);
+            };
+            test_.setup(app);
+        }
+    };
+
+    namespace {
         // Failed checks of the running test; any makes it fail.
         int failures = 0;
 
@@ -32,42 +53,9 @@ namespace ironcast::testing {
             return registry();
         }
 
-        // Re-posts itself until the window exists, then runs the body once the scene has settled.
-        void start(Ironcast& app, uint64_t windowId, Test& test) {
-            if (app.get_window(windowId) == nullptr) {
-                app.add_action([&app, windowId, &test] { start(app, windowId, test); }, 1);
-                return;
-            }
-            app.add_action([&app, &test] {
-                try {
-                    test.body();
-                } catch (const RequireFailed&) {
-                    // Already recorded by REQUIRE.
-                } catch (const std::exception& e) {
-                    fail(std::format("uncaught exception: {}", e.what()));
-                } catch (...) {
-                    fail("uncaught exception");
-                }
-                app.exit();
-            }, settleFrames);
-        }
-
         int run_test(int argc, char** argv, Test& test) {
-            // Before Ironcast::app() initializes SDL: windows only in memory, no display needed.
-            SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
-
             auto& app = Ironcast::app(argc, argv);
-            app.set_backend_factory([](const WindowConfig& config) {
-                return std::make_unique<NullBackend>(config);
-            });
-
-            auto window = std::make_unique<Window>(app.make_backend(test.config()));
-            Window* raw = window.get();
-            std::unique_ptr<Widget> scene = test.make_scene();
-            const uint64_t id = app.add_window(std::move(window));
-            raw->set_root_widget(std::move(scene));
-
-            app.add_action([&app, id, &test] { start(app, id, test); });
+            app.add_plugin<Runner>(test);
             app.exec();
 
             if (failures > 0) {

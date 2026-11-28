@@ -7,7 +7,7 @@ add_library(
 )
 add_library(ironcast::testing ALIAS ironcast_testing)
 
-target_link_libraries(ironcast_testing PUBLIC ironcast)
+target_link_libraries(ironcast_testing PUBLIC ironcast PRIVATE ironcast::opengl)
 target_include_directories(
     ironcast_testing
     PUBLIC
