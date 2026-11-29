@@ -4,6 +4,7 @@ add_library(
     STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ironcast/testing/test.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ironcast/testing/runner.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ironcast/testing/input.cpp
 )
 add_library(ironcast::testing ALIAS ironcast_testing)
 

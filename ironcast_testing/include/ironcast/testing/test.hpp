@@ -57,8 +57,8 @@ namespace ironcast::testing {
         void after(uint64_t frames, fu2::unique_function<void()> step);
     };
 
-    // The default fixture: one window, headless (NullBackend), whose root widget is make_scene(); the body
-    // runs once the scene has been laid out. Override config() for another window, setup() for more.
+    // The default fixture: one window, whose root widget is make_scene(); the body runs once the scene has been
+    // laid out. Override config() for another window, setup() for more.
     class WindowTest : public Test {
         // Dispatches between the window opening and the body: the root widget is swapped in, then laid out.
         static constexpr uint64_t settleFrames = 2;
