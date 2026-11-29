@@ -1,7 +1,6 @@
 #pragma once
 
 #include <coroutine>
-#include <cstdint>
 #include <exception>
 #include <utility>
 
@@ -15,6 +14,8 @@ namespace ironcast::testing {
         struct promise_type {
             // Called once the body has finished.
             fu2::unique_function<void()> onDone;
+            // What the body threw, if anything.
+            std::exception_ptr exception;
 
             Task get_return_object() {
                 return Task(std::coroutine_handle<promise_type>::from_promise(*this));
@@ -32,7 +33,8 @@ namespace ironcast::testing {
                 return Done{};
             }
             void return_void() noexcept {}
-            void unhandled_exception() { std::terminate(); }
+            // Kept for the runner to report; the coroutine then finishes as usual (final_suspend).
+            void unhandled_exception() noexcept { exception = std::current_exception(); }
         };
 
         std::coroutine_handle<promise_type> handle;

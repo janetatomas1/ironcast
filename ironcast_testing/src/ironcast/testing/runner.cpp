@@ -19,18 +19,27 @@ namespace ironcast::testing {
         // The body and steps not yet finished; the app exits when it drops to 0.
         int pending_ = 0;
 
+        // Records what the body or a step threw as a failure.
+        static void report(std::exception_ptr exception) {
+            try {
+                std::rethrow_exception(exception);
+            } catch (const RequireFailed&) {
+                // Already recorded by REQUIRE.
+            } catch (const std::exception& e) {
+                fail(std::format("uncaught exception: {}", e.what()));
+            } catch (...) {
+                fail("uncaught exception");
+            }
+        }
+
         // Runs step after delay dispatches, recording a failed REQUIRE or an exception as a failure.
         void post(Ironcast& app, uint64_t delay, fu2::unique_function<void()> step) {
             pending_ += 1;
             app.add_action([&app, this, step = std::move(step)]() mutable {
                 try {
                     step();
-                } catch (const RequireFailed&) {
-                    // Already recorded by REQUIRE.
-                } catch (const std::exception& e) {
-                    fail(std::format("uncaught exception: {}", e.what()));
                 } catch (...) {
-                    fail("uncaught exception");
+                    report(std::current_exception());
                 }
                 if (--pending_ == 0) {
                     app.exit();
@@ -47,6 +56,9 @@ namespace ironcast::testing {
                 app.add_action([&app, this] {
                     task_ = test_.run();
                     task_.handle.promise().onDone = [&app, this] {
+                        if (const auto exception = task_.handle.promise().exception) {
+                            report(exception);
+                        }
                         if (--pending_ == 0) {
                             app.exit();
                         }
