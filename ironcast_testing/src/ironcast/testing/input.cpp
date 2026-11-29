@@ -1,29 +1,84 @@
 #include "ironcast/testing/input.hpp"
 
-#include <imgui.h>
+#include <cfloat>
 
 #include "ironcast/gpubackend.hpp"
 #include "ironcast/widget.hpp"
 #include "ironcast/window.hpp"
 
 namespace ironcast::testing {
-    Frames hover(Widget& widget) {
-        // The event goes to the ImGui context of the widget's window.
-        widget.window()->backend()->make_current();
+    namespace {
+        // The ImGui input of the widget's window, with that window's context made current.
+        ImGuiIO& input(Widget& widget) {
+            widget.window()->backend()->make_current();
+            return ImGui::GetIO();
+        }
 
-        const ImVec2 min = widget.drawn_min();
-        const ImVec2 max = widget.drawn_max();
-        ImGui::GetIO().AddMousePosEvent((min.x + max.x) / 2, (min.y + max.y) / 2);
+        ImVec2 centre(const Widget& widget) {
+            const ImVec2 min = widget.drawn_min();
+            const ImVec2 max = widget.drawn_max();
+            return {(min.x + max.x) / 2, (min.y + max.y) / 2};
+        }
+
+        // Presses at from, moves halfway, then to to, and releases: the extra move keeps the button held
+        // for a frame over the target (drag and drop accepts while held). 5 changes + 1 for callbacks.
+        Frames drag_between(Widget& widget, ImVec2 from, ImVec2 to) {
+            ImGuiIO& io = input(widget);
+            io.AddMousePosEvent(from.x, from.y);
+            io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+            io.AddMousePosEvent((from.x + to.x) / 2, (from.y + to.y) / 2);
+            io.AddMousePosEvent(to.x, to.y);
+            io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+            return {6};
+        }
+    }
+
+    Frames hover(Widget& widget) {
+        const ImVec2 position = centre(widget);
+        input(widget).AddMousePosEvent(position.x, position.y);
         return {1};
     }
 
-    Frames click(Widget& widget) {
+    Frames move_away(Widget& widget) {
+        // ImGui's "no mouse" position.
+        input(widget).AddMousePosEvent(-FLT_MAX, -FLT_MAX);
+        return {1};
+    }
+
+    Frames click(Widget& widget, ImGuiMouseButton button) {
         hover(widget);
-        // ImGui applies one change per frame: move, press, release. Then one more dispatch, because a
-        // Button runs its callback from an action after the frame it was clicked in.
+        // Move, press, release: one per frame. Then one more dispatch, because a Button runs its callback
+        // from an action after the frame it was clicked in.
         ImGuiIO& io = ImGui::GetIO();
-        io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
-        io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+        io.AddMouseButtonEvent(button, true);
+        io.AddMouseButtonEvent(button, false);
         return {4};
+    }
+
+    Frames double_click(Widget& widget, ImGuiMouseButton button) {
+        hover(widget);
+        // Within io.MouseDoubleClickTime as long as frames are fast (no vsync in tests).
+        ImGuiIO& io = ImGui::GetIO();
+        io.AddMouseButtonEvent(button, true);
+        io.AddMouseButtonEvent(button, false);
+        io.AddMouseButtonEvent(button, true);
+        io.AddMouseButtonEvent(button, false);
+        return {6};
+    }
+
+    Frames drag(Widget& widget, ImVec2 delta) {
+        const ImVec2 from = centre(widget);
+        return drag_between(widget, from, {from.x + delta.x, from.y + delta.y});
+    }
+
+    Frames drag(Widget& from, Widget& to) {
+        return drag_between(from, centre(from), centre(to));
+    }
+
+    Frames scroll(Widget& widget, float dy, float dx) {
+        hover(widget);
+        // Move, wheel; the scroll is applied when the window is laid out the frame after.
+        ImGui::GetIO().AddMouseWheelEvent(dx, dy);
+        return {3};
     }
 }
