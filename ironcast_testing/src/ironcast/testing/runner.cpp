@@ -5,6 +5,8 @@
 #include <string_view>
 #include <vector>
 
+#include <SDL3/SDL.h>
+
 #include "ironcast/ironcast.hpp"
 #include "ironcast/plugin.hpp"
 #include "ironcast/testing/check.hpp"
@@ -51,6 +53,7 @@ namespace ironcast::testing {
         explicit Runner(Test& test) : test_(test) {}
 
         void install(Ironcast& app) override {
+            app.set_backend_factory(test_.backend());
             test_.start_ = [&app, this](uint64_t delay) {
                 pending_ += 1;
                 app.add_action([&app, this] {
@@ -88,7 +91,11 @@ namespace ironcast::testing {
             return registry();
         }
 
-        int run_test(int argc, char** argv, Test& test) {
+        int run_test(int argc, char** argv, Test& test, bool visible) {
+            // Before the app: SDL starts with it. Offscreen windows still render (OpenGL through EGL).
+            if (!visible) {
+                SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
+            }
             auto& app = Ironcast::app(argc, argv);
             app.add_plugin<Runner>(test);
             app.exec();
@@ -113,8 +120,9 @@ namespace ironcast::testing {
     }
 
     int run(int argc, char** argv) {
-        if (argc != 2) {
-            std::cerr << std::format("usage: {} --list | <name>\n", argc > 0 ? argv[0] : "tests");
+        const bool visible = argc == 3 && std::string_view(argv[2]) == "--visible";
+        if (argc != 2 && !visible) {
+            std::cerr << std::format("usage: {} --list | <name> [--visible]\n", argc > 0 ? argv[0] : "tests");
             return 2;
         }
 
@@ -138,6 +146,6 @@ namespace ironcast::testing {
             std::cerr << std::format("no test named {} (see --list)\n", arg);
             return 1;
         }
-        return run_test(argc, argv, **it);
+        return run_test(argc, argv, **it, visible);
     }
 }

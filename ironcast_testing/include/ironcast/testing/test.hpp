@@ -7,6 +7,7 @@
 
 #include <function2/function2.hpp>
 
+#include <ironcast/gpubackend.hpp>
 #include <ironcast/signal.hpp>
 #include <ironcast/testing/task.hpp>
 #include <ironcast/widget.hpp>
@@ -34,6 +35,9 @@ namespace ironcast::testing {
         virtual ~Test() = default;
 
         [[nodiscard]] const std::string& name() const;
+        // Makes the backend of every window the test opens; the runner sets it before setup(). Default: OpenGL
+        // (offscreen unless the run is --visible); return a NullBackend to test without rendering.
+        [[nodiscard]] virtual BackendFactory backend() const;
         // Prepares the app, then calls start(). Default: nothing to prepare, the body runs right away.
         virtual void setup(Ironcast& app);
         // The checks, for a test that runs in one frame.

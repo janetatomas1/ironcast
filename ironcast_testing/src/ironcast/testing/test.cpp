@@ -11,6 +11,12 @@ namespace ironcast::testing {
         return name_;
     }
 
+    BackendFactory Test::backend() const {
+        return [](const WindowConfig& config) {
+            return std::make_unique<opengl::Backend>(config);
+        };
+    }
+
     void Test::setup(Ironcast&) {
         start();
     }
@@ -33,10 +39,6 @@ namespace ironcast::testing {
     }
 
     void WindowTest::setup(Ironcast& app) {
-        app.set_backend_factory([](const WindowConfig& config) {
-            return std::make_unique<opengl::Backend>(config);
-        });
-
         auto window = std::make_unique<Window>(app.make_backend(config()));
         Window* raw = window.get();
         windowId_ = window->id();
