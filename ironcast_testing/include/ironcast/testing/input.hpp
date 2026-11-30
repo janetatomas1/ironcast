@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string_view>
+
 #include <imgui.h>
 
 #include <ironcast/testing/task.hpp>
@@ -27,4 +29,12 @@ namespace ironcast::testing {
     Frames drag(Widget& from, Widget& to);
     // Scrolls the mouse wheel over the widget: dy > 0 scrolls up, dx > 0 left (ImGui's convention).
     Frames scroll(Widget& widget, float dy, float dx = 0.0f);
+
+    // Simulated keyboard input, into the widget's window. It reaches the focused item: click() a text field
+    // before typing into it.
+
+    // Types text (UTF-8) as characters.
+    Frames type(Widget& widget, std::string_view text);
+    // Presses and releases a key, with modifiers held: press(w, ImGuiKey_Enter), press(w, ImGuiMod_Ctrl | ImGuiKey_A).
+    Frames press(Widget& widget, ImGuiKeyChord chord);
 }

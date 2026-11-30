@@ -1,6 +1,7 @@
 #include "ironcast/testing/input.hpp"
 
 #include <cfloat>
+#include <string>
 
 #include "ironcast/gpubackend.hpp"
 #include "ironcast/widget.hpp"
@@ -79,6 +80,33 @@ namespace ironcast::testing {
         hover(widget);
         // Move, wheel; the scroll is applied when the window is laid out the frame after.
         ImGui::GetIO().AddMouseWheelEvent(dx, dy);
+        return {3};
+    }
+
+    Frames type(Widget& widget, std::string_view text) {
+        // All characters land in one frame; then one more for callbacks.
+        input(widget).AddInputCharactersUTF8(std::string(text).c_str());
+        return {2};
+    }
+
+    Frames press(Widget& widget, ImGuiKeyChord chord) {
+        ImGuiIO& io = input(widget);
+        const auto key = static_cast<ImGuiKey>(chord & ~ImGuiMod_Mask_);
+        const ImGuiKey mods[] = {ImGuiMod_Ctrl, ImGuiMod_Shift, ImGuiMod_Alt, ImGuiMod_Super};
+
+        // Down in one frame (modifiers first), up in the next; then one more for callbacks.
+        for (const ImGuiKey mod : mods) {
+            if (chord & mod) {
+                io.AddKeyEvent(mod, true);
+            }
+        }
+        io.AddKeyEvent(key, true);
+        io.AddKeyEvent(key, false);
+        for (const ImGuiKey mod : mods) {
+            if (chord & mod) {
+                io.AddKeyEvent(mod, false);
+            }
+        }
         return {3};
     }
 }
