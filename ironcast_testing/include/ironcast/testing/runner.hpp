@@ -24,18 +24,31 @@ namespace ironcast::testing {
 // as the window's root and reachable as scene(), or a Test subclass that sets up the test (window, scene)
 // for every test that uses it.
 #define IRONCAST_TEST(Fixture, category, name) \
-    IRONCAST_TEST_(Fixture, category, name, IRONCAST_TESTING_CAT(IroncastTest_, __LINE__))
+    IRONCAST_TEST_(Fixture, category, name, IRONCAST_TESTING_CAT(IroncastTest_, __LINE__), void, body)
 
-// In an anonymous namespace: classes of the same name in other files (same line) must not clash.
-#define IRONCAST_TEST_(Fixture, category, name, Class) \
+// Like IRONCAST_TEST, but the body is a coroutine that can wait for frames:
+//
+// IRONCAST_TEST_CO(Fixture, "category", "name") {
+//     ...act...
+//     co_await frames(1);   // the next frame, laid out
+//     ...checks...
+// }
+#define IRONCAST_TEST_CO(Fixture, category, name) \
+    IRONCAST_TEST_( \
+        Fixture, category, name, IRONCAST_TESTING_CAT(IroncastTest_, __LINE__), ::ironcast::testing::Task, run \
+    )
+
+// In an anonymous namespace: classes of the same name in other files (same line) must not clash. The braces
+// define Function: body() (Return void) or the coroutine run() (Return Task).
+#define IRONCAST_TEST_(Fixture, category, name, Class, Return, Function) \
     namespace { \
         class Class final : public ::ironcast::testing::TestBase<Fixture> { \
         public: \
-            void body() override; \
+            Return Function() override; \
         }; \
         [[maybe_unused]] const bool IRONCAST_TESTING_CAT(Class, _registered) = ( \
             ::ironcast::testing::add_test(std::string(category) + "/" + (name), std::make_unique<Class>()), \
             true \
         ); \
     } \
-    void Class::body()
+    Return Class::Function()
