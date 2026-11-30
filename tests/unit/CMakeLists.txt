@@ -25,6 +25,6 @@ foreach(test ${IRONCAST_TESTS})
             COMMAND_EXPAND_LISTS
         )
     endif()
-    gtest_discover_tests(${test})
+    gtest_discover_tests(${test} PROPERTIES LABELS unit)
 endforeach()
 target_link_libraries(series_test PRIVATE ironcast::extras)

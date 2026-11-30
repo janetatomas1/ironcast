@@ -10,4 +10,4 @@ if(WIN32)
         COMMAND_EXPAND_LISTS
     )
 endif()
-ironcast_discover_tests(gui_tests)
+ironcast_discover_tests(gui_tests LABELS gui)
