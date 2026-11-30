@@ -34,14 +34,21 @@ namespace {
 IRONCAST_TEST(Centred, "layout", "button_size") {
     REQUIRE(scene().width() > 0);
     REQUIRE(scene().height() > 0);
-    CHECK_NEAR(scene().button.width(), scene().width() * 0.2f, slack);
-    CHECK_NEAR(scene().button.height(), scene().height() * 0.1f, slack);
+    const auto& button = scene().button;
+    CHECK_NEAR(button.width(), scene().width() * 0.2f, slack);
+    CHECK_NEAR(button.height(), scene().height() * 0.1f, slack);
+    CHECK_NEAR(button.drawn_max().x - button.drawn_min().x, button.width(), slack);
+    CHECK_NEAR(button.drawn_max().y - button.drawn_min().y, button.height(), slack);
 }
 
 IRONCAST_TEST(Centred, "layout", "button_centred") {
     const auto& button = scene().button;
     CHECK_NEAR(button.x() + button.width() / 2, scene().width() / 2, slack);
     CHECK_NEAR(button.y() + button.height() / 2, scene().height() / 2, slack);
+    // The drawn centre, relative to the root.
+    const ImVec2 origin = scene().drawn_min();
+    CHECK_NEAR((button.drawn_min().x + button.drawn_max().x) / 2 - origin.x, scene().width() / 2, slack);
+    CHECK_NEAR((button.drawn_min().y + button.drawn_max().y) / 2 - origin.y, scene().height() / 2, slack);
 }
 
 // Drawn where the layout put it: ImGui's item matches the button's Yoga box.
@@ -56,18 +63,26 @@ IRONCAST_TEST(Centred, "layout", "button_drawn") {
     CHECK_NEAR(min.y - scene().drawn_min().y, button.y(), slack);
 }
 
-// Steps across frames: each width change is laid out by the next frame.
+// Steps across frames: each width change is laid out and drawn by the next frames.
 IRONCAST_TEST_CO(Centred, "layout", "button_resized") {
-    scene().button.width(50_pcts);
+    auto& button = scene().button;
+
+    button.width(50_pcts);
     co_await frames(2);
-    CHECK_NEAR(scene().button.width(), scene().width() * 0.5f, slack);
-    scene().button.width(10_pcts);
+    CHECK_NEAR(button.width(), scene().width() * 0.5f, slack);
+    CHECK_NEAR(button.drawn_max().x - button.drawn_min().x, button.width(), slack);
+
+    button.width(10_pcts);
     co_await frames(2);
-    CHECK_NEAR(scene().button.width(), scene().width() * 0.1f, slack);
+    CHECK_NEAR(button.width(), scene().width() * 0.1f, slack);
+    CHECK_NEAR(button.drawn_max().x - button.drawn_min().x, button.width(), slack);
 }
 
 IRONCAST_TEST(SmallCentred, "layout", "small_window") {
+    const auto& button = scene().button;
     CHECK(scene().width() <= 400);
     CHECK(scene().height() <= 300);
-    CHECK_NEAR(scene().button.width(), scene().width() * 0.2f, slack);
+    CHECK_NEAR(button.width(), scene().width() * 0.2f, slack);
+    CHECK_NEAR(button.drawn_max().x - button.drawn_min().x, button.width(), slack);
+    CHECK_NEAR(button.drawn_max().y - button.drawn_min().y, button.height(), slack);
 }
