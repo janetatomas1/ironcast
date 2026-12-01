@@ -1,5 +1,10 @@
 # GUI tests, built with IRONCAST_GUI_TESTS: one executable, one CTest test (and process) per IRONCAST_TEST.
-add_executable(gui_tests main.cpp layout_test.cpp runner_test.cpp)
+add_executable(gui_tests
+    main.cpp
+    button_test.cpp
+    layout_test.cpp
+    runner_test.cpp
+)
 target_link_libraries(gui_tests PRIVATE ironcast::testing ironcast::opengl)
 # Windows has no rpath: copy DLLs (SDL3) next to the executable. Before ironcast_discover_tests, which runs
 # it right after linking.
