@@ -3,7 +3,10 @@
 #include <cfloat>
 #include <string>
 
+#include <function2/function2.hpp>
+
 #include "ironcast/gpubackend.hpp"
+#include "ironcast/ironcast.hpp"
 #include "ironcast/widget.hpp"
 #include "ironcast/window.hpp"
 
@@ -21,16 +24,31 @@ namespace ironcast::testing {
             return {(min.x + max.x) / 2, (min.y + max.y) / 2};
         }
 
-        // Presses at from, moves halfway, then to to, and releases: the extra move keeps the button held
-        // for a frame over the target (drag and drop accepts while held). 5 changes + 1 for callbacks.
+        // Gives the widget's window more input delay dispatches from now, for the frame after that dispatch.
+        // ImGui applies mouse moves together with the next button change in one frame, so input that must
+        // be seen frame by frame (a held drag) is spread out this way.
+        void later(Widget& widget, uint64_t delay, fu2::unique_function<void(ImGuiIO&)> events) {
+            Ironcast::current().add_action([&widget, events = std::move(events)]() mutable {
+                events(input(widget));
+            }, delay);
+        }
+
+        // Presses at from, moves halfway, then to to, and releases, each in its own frame: a slider follows
+        // the held mouse, and drag and drop accepts while held over the target. 4 frames + 1 for callbacks.
         Frames drag_between(Widget& widget, ImVec2 from, ImVec2 to) {
             ImGuiIO& io = input(widget);
             io.AddMousePosEvent(from.x, from.y);
             io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
-            io.AddMousePosEvent((from.x + to.x) / 2, (from.y + to.y) / 2);
-            io.AddMousePosEvent(to.x, to.y);
-            io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
-            return {6};
+            later(widget, 1, [mid = ImVec2{(from.x + to.x) / 2, (from.y + to.y) / 2}](ImGuiIO& io) {
+                io.AddMousePosEvent(mid.x, mid.y);
+            });
+            later(widget, 2, [to](ImGuiIO& io) {
+                io.AddMousePosEvent(to.x, to.y);
+            });
+            later(widget, 3, [](ImGuiIO& io) {
+                io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+            });
+            return {5};
         }
     }
 
