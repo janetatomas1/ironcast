@@ -172,6 +172,31 @@ namespace {
         }
     };
 
+    constexpr float headerHeight = 50.0f;
+    constexpr float footerHeight = 30.0f;
+    constexpr float sidebarWidth = 200.0f;
+
+    // The "holy grail": a header and footer around a row of a fixed sidebar, a growing main area and an aside
+    // a quarter of the width.
+    struct HolyGrail : Widget {
+        Button header = {"Header", this};
+        Widget body = {"body", this};
+        Button sidebar = {"Sidebar", &body};
+        Button main = {"Main", &body};
+        Button aside = {"Aside", &body};
+        Button footer = {"Footer", this};
+
+        HolyGrail() {
+            column();
+            header.height(headerHeight).width(100_pcts);
+            body.row().flex_basis(0).flex_grow(1);
+            sidebar.width(sidebarWidth).height(100_pcts);
+            main.flex_basis(0).flex_grow(1).height(100_pcts);
+            aside.width(25_pcts).height(100_pcts);
+            footer.height(footerHeight).width(100_pcts);
+        }
+    };
+
     // Three columns sharing the width 1:2:1. No basis of their own (flex_basis 0), so the ratio is exact.
     struct Columns : Widget {
         Button left = {"Left", this};
@@ -424,6 +449,83 @@ IRONCAST_TEST_CO(NarrowShrinking, "layout", "shrink_with_min_width") {
     CHECK_NEAR(s.third.width(), (width - firstMinWidth) / 2, roundingSlack);
     CHECK_NEAR(s.third.x() + s.third.width(), width, slack);
     CHECK_NEAR(s.first.drawn_max().x - s.first.drawn_min().x, firstMinWidth, slack);
+}
+
+// Header, footer and a three-column body; hiding the sidebar gives its width to the main area only.
+IRONCAST_TEST_CO(HolyGrail, "layout", "holy_grail") {
+    auto& s = scene();
+    const float width = s.width();
+    const float bodyHeight = s.height() - headerHeight - footerHeight;
+    const float asideWidth = width / 4;
+    REQUIRE(width - sidebarWidth - asideWidth > 0);
+
+    CHECK_NEAR(s.header.y(), 0.0f, slack);
+    CHECK_NEAR(s.header.width(), width, slack);
+    CHECK_NEAR(s.footer.y(), s.height() - footerHeight, slack);
+    CHECK_NEAR(s.footer.width(), width, slack);
+    CHECK_NEAR(s.body.y(), headerHeight, slack);
+    CHECK_NEAR(s.body.height(), bodyHeight, slack);
+
+    // The columns, relative to the window: side by side, the full body height, drawn at their boxes.
+    CHECK_NEAR(s.sidebar.x(), 0.0f, slack);
+    CHECK_NEAR(s.sidebar.width(), sidebarWidth, slack);
+    CHECK_NEAR(s.main.x(), sidebarWidth, slack);
+    CHECK_NEAR(s.main.width(), width - sidebarWidth - asideWidth, roundingSlack);
+    CHECK_NEAR(s.aside.x(), width - asideWidth, roundingSlack);
+    CHECK_NEAR(s.aside.width(), asideWidth, roundingSlack);
+    for (const Button* column : {&s.sidebar, &s.main, &s.aside}) {
+        CHECK_NEAR(column->y(), headerHeight, slack);
+        CHECK_NEAR(column->height(), bodyHeight, slack);
+        CHECK_NEAR(column->drawn_min().x - s.drawn_min().x, column->x(), slack);
+        CHECK_NEAR(column->drawn_max().y - column->drawn_min().y, bodyHeight, slack);
+    }
+
+    // Without the sidebar the main area starts at the left edge; the aside keeps its quarter.
+    s.sidebar.display(YGDisplayNone);
+    co_await frames(2);
+    CHECK_NEAR(s.main.x(), 0.0f, slack);
+    CHECK_NEAR(s.main.width(), width - asideWidth, roundingSlack);
+    CHECK_NEAR(s.aside.width(), asideWidth, roundingSlack);
+    CHECK_NEAR(s.aside.x(), width - asideWidth, roundingSlack);
+    CHECK_NEAR(s.main.drawn_max().x - s.main.drawn_min().x, s.main.width(), slack);
+}
+
+// Reversed main axes: row-reverse fills from the right, column-reverse from the bottom, and a row in a
+// right-to-left direction mirrors like row-reverse.
+IRONCAST_TEST_CO(Aligned, "layout", "reversed_directions") {
+    auto& s = scene();
+    constexpr float gap = 10.0f;
+    const Button* items[] = {&s.a, &s.b, &s.c};
+    s.gap(gap);
+
+    // Item i placed from the far end: the first item at the end, the others before it, gap apart.
+    auto from_right = [&](size_t i) {
+        return s.width() - static_cast<float>(i + 1) * itemWidth - static_cast<float>(i) * gap;
+    };
+
+    s.flex_direction(YGFlexDirectionRowReverse);
+    co_await frames(2);
+    for (size_t i = 0; i < std::size(items); ++i) {
+        CHECK_NEAR(items[i]->x(), from_right(i), slack);
+        CHECK_NEAR(items[i]->drawn_min().x - s.drawn_min().x, items[i]->x(), slack);
+    }
+
+    s.flex_direction(YGFlexDirectionColumnReverse);
+    co_await frames(2);
+    for (size_t i = 0; i < std::size(items); ++i) {
+        const float y = s.height() - static_cast<float>(i + 1) * itemHeight - static_cast<float>(i) * gap;
+        CHECK_NEAR(items[i]->x(), 0.0f, slack);
+        CHECK_NEAR(items[i]->y(), y, slack);
+        CHECK_NEAR(items[i]->drawn_min().y - s.drawn_min().y, y, slack);
+    }
+
+    s.flex_direction(YGFlexDirectionRow).direction(YGDirectionRTL);
+    co_await frames(2);
+    for (size_t i = 0; i < std::size(items); ++i) {
+        CHECK_NEAR(items[i]->x(), from_right(i), slack);
+        CHECK_NEAR(items[i]->y(), 0.0f, slack);
+        CHECK_NEAR(items[i]->drawn_min().x - s.drawn_min().x, items[i]->x(), slack);
+    }
 }
 
 IRONCAST_TEST(SmallCentred, "layout", "small_window") {
