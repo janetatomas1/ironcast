@@ -2,6 +2,7 @@
 add_executable(gui_tests
     main.cpp
     button_test.cpp
+    checkbox_test.cpp
     layout_test.cpp
     runner_test.cpp
 )
