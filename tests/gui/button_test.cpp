@@ -1,5 +1,7 @@
 #include <imgui_internal.h>
 
+#include <memory>
+
 #include <ironcast/button.hpp>
 #include <ironcast/testing/input.hpp>
 #include <ironcast/testing/testing.hpp>
@@ -21,6 +23,11 @@ namespace {
             // Not stretched across the column: each button keeps its measured width.
             column(10).align_items(YGAlignFlexStart);
         }
+    };
+
+    // A button that can be destroyed during the test.
+    struct Temporary : Widget {
+        std::unique_ptr<Button> button = std::make_unique<Button>("Temporary", this);
     };
 }
 
@@ -107,4 +114,55 @@ IRONCAST_TEST_CO(Buttons, "button", "callback_replaced") {
     CHECK(!s.button.callback());
     co_await click(s.button);
     CHECK_EQ(other, 1);
+}
+
+// A fixed size wins over the label's natural size, and is drawn.
+IRONCAST_TEST_CO(Buttons, "button", "fixed_size") {
+    auto& s = scene();
+    s.plain.width(200).height(50);
+    co_await frames(2);
+    CHECK_NEAR(s.plain.width(), 200.0f, slack);
+    CHECK_NEAR(s.plain.height(), 50.0f, slack);
+    CHECK_NEAR(s.plain.drawn_max().x - s.plain.drawn_min().x, 200.0f, slack);
+    CHECK_NEAR(s.plain.drawn_max().y - s.plain.drawn_min().y, 50.0f, slack);
+}
+
+// A new title is measured again: longer is wider, and back to the old title is the old width.
+IRONCAST_TEST_CO(Buttons, "button", "title_changed") {
+    auto& s = scene();
+    const float width = s.plain.width();
+
+    s.plain.set_title("A much longer label");
+    co_await frames(2);
+    CHECK(s.plain.width() > width);
+    CHECK_NEAR(s.plain.drawn_max().x - s.plain.drawn_min().x, s.plain.width(), slack);
+
+    s.plain.set_title("OK");
+    co_await frames(2);
+    CHECK_NEAR(s.plain.width(), width, slack);
+}
+
+// Focused, Space and Enter press it too. ImGui takes them only while the keyboard cursor shows, and a click
+// hides it: Up shows it again (the button is the top one, so focus stays on it).
+IRONCAST_TEST_CO(Buttons, "button", "keyboard") {
+    auto& s = scene();
+    co_await click(s.button);
+    REQUIRE(s.clicks == 1);
+    co_await press(s.button, ImGuiKey_UpArrow);
+    CHECK_EQ(s.clicks, 1);
+    co_await press(s.button, ImGuiKey_Space);
+    CHECK_EQ(s.clicks, 2);
+    co_await press(s.button, ImGuiKey_Enter);
+    CHECK_EQ(s.clicks, 3);
+}
+
+// What a button posts (as it does its callback) is dropped if the button is destroyed before it runs.
+IRONCAST_TEST_CO(Temporary, "button", "destroyed_drops_callback") {
+    auto& s = scene();
+    bool ran = false;
+    // Delay 1: posted from a running action, 0 would run in this same dispatch.
+    s.button->post([&ran](Button&) { ran = true; }, 1);
+    s.button.reset();
+    co_await frames(2);
+    CHECK(!ran);
 }
