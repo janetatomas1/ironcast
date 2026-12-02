@@ -119,6 +119,16 @@ IRONCAST_TEST_CO(Probes, "input", "double_click") {
     CHECK(!s.first.active);
 }
 
+// Clicks right after each other stay single clicks; only double_click() makes a double one.
+IRONCAST_TEST_CO(Probes, "input", "clicks_stay_single") {
+    auto& s = scene();
+    co_await click(s.first);
+    co_await click(s.first);
+    co_await drag(s.first, {10.0f, 0.0f});
+    CHECK_EQ(s.first.clicks[ImGuiMouseButton_Left], 3);
+    CHECK_EQ(s.first.doubleClicks, 0);
+}
+
 // Held from the centre to centre + delta, seen frame by frame, released at the end.
 IRONCAST_TEST_CO(Probes, "input", "drag_delta") {
     auto& s = scene();

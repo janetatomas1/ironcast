@@ -33,10 +33,17 @@ namespace ironcast::testing {
             }, delay);
         }
 
+        // Test frames are fast (no vsync), so a press soon after the last one at the same spot would count as
+        // a double click (a drag field turns into a text box): forget the last click, so this one is single.
+        void forget_last_click(ImGuiIO& io, ImGuiMouseButton button) {
+            io.MouseClickedTime[button] = -DBL_MAX;
+        }
+
         // Presses at from, moves halfway, then to to, and releases, each in its own frame: a slider follows
         // the held mouse, and drag and drop accepts while held over the target. 4 frames + 1 for callbacks.
         Frames drag_between(Widget& widget, ImVec2 from, ImVec2 to) {
             ImGuiIO& io = input(widget);
+            forget_last_click(io, ImGuiMouseButton_Left);
             io.AddMousePosEvent(from.x, from.y);
             io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
             later(widget, 1, [mid = ImVec2{(from.x + to.x) / 2, (from.y + to.y) / 2}](ImGuiIO& io) {
@@ -69,6 +76,7 @@ namespace ironcast::testing {
         // Move, press, release: one per frame. Then one more dispatch, because a Button runs its callback
         // from an action after the frame it was clicked in.
         ImGuiIO& io = ImGui::GetIO();
+        forget_last_click(io, button);
         io.AddMouseButtonEvent(button, true);
         io.AddMouseButtonEvent(button, false);
         return {4};
