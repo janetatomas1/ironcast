@@ -3,6 +3,7 @@ add_executable(gui_tests
     main.cpp
     button_test.cpp
     checkbox_test.cpp
+    dropdown_test.cpp
     input_test.cpp
     layout_test.cpp
     slider_test.cpp
