@@ -6,6 +6,7 @@ add_executable(gui_tests
     input_test.cpp
     layout_test.cpp
     slider_test.cpp
+    textinput_test.cpp
     runner_test.cpp
 )
 target_link_libraries(gui_tests PRIVATE ironcast::testing ironcast::opengl)
