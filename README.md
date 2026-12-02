@@ -6,6 +6,25 @@ loop, windows and GPU backends. Your UI is a tree of retained widgets, which ImG
 
 ![zion, the example system monitor, with the widget inspector open](docs/screenshots/zion-3-inspector.webp)
 
+## Features
+
+- **Retained widgets with flexbox layout:** a tree of widgets (buttons, inputs, sliders, tables, trees, tabs,
+  menus, modals, dock areas, ...) laid out by Yoga: sizes in pixels or percentages, grow and shrink, wrapping,
+  alignment, absolute positioning. ImGui still draws everything, so its whole ecosystem works.
+- **Four GPU backends:** OpenGL, SDL_GPU, WebGPU and Vulkan, chosen at run time, plus a `NullBackend` that
+  renders nothing. Several windows per app, each with its own backend and ImGui context.
+- **Desktop and web:** Linux, Windows and the browser (Emscripten, with WebGL2 or WebGPU).
+- **The app around the UI:** the event loop, windows, frame pacing, and `add_action()` to get work onto the UI
+  thread from other threads.
+- **Signals and plugins:** window, event, draw and exit signals; plugins that hook into them.
+- **Themes and fonts:** app-wide themes, per-widget style overrides, and bundled fonts (Inter, JetBrains Mono,
+  Noto Sans).
+- **Widget inspector:** F12 opens a devtools-like overlay: the live widget tree, the selected widget's computed
+  layout and flex properties, and its box drawn over the app.
+- **Charts:** `ChartWidget` and `Chart3DWidget` (ImPlot / ImPlot3D) in `ironcast::extras`.
+- **GUI testing:** tests that run in a real app, offscreen, with simulated input and checks on layout and
+  drawing (see [Testing](#testing)).
+
 ## Backends
 
 Each graphics backend is its own library and namespace. Pick one in code with `set_backend_factory()`.
@@ -97,9 +116,29 @@ ctest --preset gcc-debug
 The `msvc` presets need a Visual Studio developer prompt, as Ninja uses its environment.
 
 CMake options, all on by default: `IRONCAST_OPENGL`, `IRONCAST_SDLGPU`, `IRONCAST_WEBGPU`, `IRONCAST_VULKAN`,
-`IRONCAST_EXTRAS`, `IRONCAST_BUNDLE_FONTS`, `IRONCAST_INSPECTOR`. Examples and unit tests build when ironcast is
-the top-level project (`IRONCAST_BUILD_EXAMPLES`, `IRONCAST_UNIT_TESTS`). `IRONCAST_GUI_TESTS` (tests/gui) is off by
-default: there are no GUI tests yet.
+`IRONCAST_EXTRAS`, `IRONCAST_BUNDLE_FONTS`, `IRONCAST_INSPECTOR`, `IRONCAST_TESTING`, `IRONCAST_GUI_TESTS`. Examples
+and unit tests build when ironcast is the top-level project (`IRONCAST_BUILD_EXAMPLES`, `IRONCAST_UNIT_TESTS`).
+
+## Testing
+
+`ironcast::testing` runs GUI tests inside a real app, one process per test, with offscreen windows:
+
+```cpp
+IRONCAST_TEST_CO(Buttons, "button", "click_runs_callback") {
+    co_await click(scene().button);   // simulated input, in the button's own window
+    CHECK_EQ(scene().clicks, 1);
+}
+```
+
+Tests are coroutines that wait for frames (`co_await frames(n)`), simulate mouse and keyboard input, and
+check both the layout and what was actually drawn. `ironcast_discover_tests()` registers them with CTest:
+
+```sh
+ctest -L gui                          # GUI tests only (-L unit for the unit tests)
+IRONCAST_TEST_VISIBLE=1 ctest -R '^button/'   # watch them run on screen
+```
+
+See [tests/gui/](tests/gui) for examples.
 
 ## Using it in a project
 

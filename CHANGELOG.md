@@ -5,6 +5,54 @@ and versions follow [Semantic Versioning](https://semver.org); while the version
 versions may break the API. The version itself is set in `project()` in `CMakeLists.txt` and
 exposed as `IRONCAST_VERSION` in `ironcast/version.hpp`. Plans live in [docs/roadmap.md](docs/roadmap.md).
 
+## [0.5.0] - 2026-12-02
+
+### Added
+
+- `ironcast::testing` library (`IRONCAST_TESTING`, ON by default) for GUI tests that run inside a real app:
+  - `IRONCAST_TEST(Fixture, "category", "name") { ... }` defines and registers a test. The fixture is either a
+    widget, shown as the root of a test window and reachable as `scene()`, or a `Test` subclass that sets up
+    the app itself (windows, plugins, backend). `WindowTest` and `SceneTest<Widget>` are the default fixtures.
+  - `IRONCAST_TEST_CO` makes the body a coroutine: `co_await frames(n)` continues n frames later, after layout
+    and drawing.
+  - Checks: `CHECK`, `CHECK_EQ`, `CHECK_NEAR` record a failure and go on; `REQUIRE`, `REQUIRE_EQ` stop the
+    test. Exceptions thrown by a test are reported as failures.
+  - Simulated input into the widget's own window: `hover()`, `move_away()`, `click()`, `double_click()`,
+    `drag()` (by a delta, or onto another widget), `scroll()`, `type()` and `press()` (keys and chords). Each
+    returns the frames to `co_await` until ImGui has applied it.
+  - One process per test. Windows are offscreen by default (OpenGL through EGL); `<name> --visible` or
+    `IRONCAST_TEST_VISIBLE=1` shows them. `Test::backend()` picks the backend.
+  - `ironcast_discover_tests(target [LABELS ...])` registers every test with CTest, e.g. for `ctest -L gui`.
+- GUI tests in `tests/gui/` for layout (sizes, flex grow and shrink, wrapping, justify and align, absolute
+  positioning, reversed directions), `Button`, `Checkbox`, `Slider` and the input helpers. The unit tests are
+  labelled `unit`.
+- `Widget::drawn_min()` / `drawn_max()`: the screen rect the last frame actually drew, to check drawing
+  against the layout.
+- Signals (`Signal`, `Connection` in `ironcast/signal.hpp`, built on sigslot): `Ironcast::on_window_add()`,
+  `on_window_remove()` and `on_exit()`; `Window::on_event()` (a slot can consume an event before ImGui
+  sees it) and `Window::on_draw()` (draw overlays after the root widget).
+- Plugins: derive from `Plugin`, connect to the app's signals in `install()`, and add with
+  `Ironcast::add_plugin<P>(args...)`. `plugin<P>()` finds one, `remove_plugin()` removes it.
+- `callback()` getters on the widgets with callbacks.
+- `CMakePresets.json`: one configure, build and test preset per compiler and build type.
+- `LICENSE` (MIT).
+
+### Changed
+
+- The app is a singleton: `auto& app = Ironcast::app(argc, argv);` instead of constructing `Ironcast`. On
+  Emscripten it must outlive `main()`, which `exec()` unwinds.
+- Widget callbacks are set with `set_callback()` (was `set_on_change()`) and stored as
+  `fu2::unique_function`, so they can own move-only state. `RadioGroup::add_option()` takes a callback in
+  the same way.
+- `IRONCAST_GUI_TESTS` is ON by default, and no longer needs Dear ImGui Test Engine.
+- Emscripten: native Wasm exceptions (`-fwasm-exceptions`, public), as JSPI can't suspend through JS
+  exceptions.
+
+### Fixed
+
+- Emscripten: SDL no longer sleeps on every GL swap when JSPI is linked, which failed with "trying to
+  suspend JS frames".
+
 ## [0.4.0] - 2026-11-10
 
 ### Added
