@@ -6,6 +6,7 @@ add_executable(gui_tests
     dropdown_test.cpp
     input_test.cpp
     layout_test.cpp
+    radio_test.cpp
     slider_test.cpp
     textinput_test.cpp
     runner_test.cpp
