@@ -4,6 +4,8 @@ A C++23 GUI framework on top of [Dear ImGui](https://github.com/ocornut/imgui), 
 [Yoga](https://github.com/facebook/yoga) flexbox layout and SDL3 windows. It runs the app: the event
 loop, windows and GPU backends. Your UI is a tree of retained widgets, which ImGui draws each frame.
 
+![zion, the example system monitor, with the widget inspector open](docs/screenshots/zion-3-inspector.webp)
+
 ## Backends
 
 Each graphics backend is its own library and namespace. Pick one in code with `set_backend_factory()`.
@@ -54,6 +56,18 @@ Examples, in [examples/](examples):
 - `zion`: a Linux system monitor, the full-app demo (SDL_GPU; Linux only).
 - `chart`: sine and cosine scrolling in a `ChartWidget` (Vulkan).
 - `chart3d`: a helix traced in a `Chart3DWidget` (OpenGL).
+
+### zion
+
+| | |
+|:-:|:-:|
+| ![CPU tab: per-core load graphs while Burn CPU runs](docs/screenshots/zion-1-cpu-load.webp) | ![GPU & RAM tab with the card dropdown open](docs/screenshots/zion-2-gpu-ram.webp) |
+| Per-core load, live | GPU and RAM, with a dropdown open |
+| ![The window resized: the layout reflows and values wrap](docs/screenshots/zion-5-resized.webp) | ![The window made narrow](docs/screenshots/zion-4-resized-narrow.webp) |
+| Resized: the flexbox layout reflows | Narrower still |
+
+The screenshot at the top shows the widget inspector (F12): the widget tree, with the selected widget
+outlined in the app.
 
 ## Building
 
