@@ -1,5 +1,5 @@
-# Run by ironcast_discover_tests() after each build (cmake -P) with EXECUTABLE, OUTPUT and TIMEOUT: writes
-# one add_test() per line of "EXECUTABLE --list" to OUTPUT, for CTest.
+# Run by ironcast_discover_tests() after each build (cmake -P) with EXECUTABLE, OUTPUT, TIMEOUT and LABELS
+# (comma-separated, may be empty): writes one add_test() per line of "EXECUTABLE --list" to OUTPUT, for CTest.
 execute_process(
     COMMAND ${EXECUTABLE} --list
     OUTPUT_VARIABLE listing
@@ -11,6 +11,7 @@ if(NOT result EQUAL 0)
 endif()
 
 string(REPLACE "\n" ";" names "${listing}")
+string(REPLACE "," ";" labels "${LABELS}")
 set(content "")
 foreach(name IN LISTS names)
     string(STRIP "${name}" name)
@@ -18,6 +19,6 @@ foreach(name IN LISTS names)
         continue()
     endif()
     string(APPEND content "add_test(\"${name}\" \"${EXECUTABLE}\" \"${name}\")\n")
-    string(APPEND content "set_tests_properties(\"${name}\" PROPERTIES TIMEOUT ${TIMEOUT})\n")
+    string(APPEND content "set_tests_properties(\"${name}\" PROPERTIES TIMEOUT ${TIMEOUT} LABELS \"${labels}\")\n")
 endforeach()
 file(WRITE ${OUTPUT} "${content}")

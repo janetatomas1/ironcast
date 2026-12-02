@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cstdlib>
 #include <exception>
 #include <format>
 #include <iostream>
@@ -120,11 +121,14 @@ namespace ironcast::testing {
     }
 
     int run(int argc, char** argv) {
-        const bool visible = argc == 3 && std::string_view(argv[2]) == "--visible";
-        if (argc != 2 && !visible) {
+        const bool flag = argc == 3 && std::string_view(argv[2]) == "--visible";
+        if (argc != 2 && !flag) {
             std::cerr << std::format("usage: {} --list | <name> [--visible]\n", argc > 0 ? argv[0] : "tests");
             return 2;
         }
+        // IRONCAST_TEST_VISIBLE=1 does the same as --visible, for runs through CTest.
+        const char* env = std::getenv("IRONCAST_TEST_VISIBLE");
+        const bool visible = flag || (env != nullptr && std::string_view(env) == "1");
 
         const std::string_view arg = argv[1];
         const auto& all = tests();
