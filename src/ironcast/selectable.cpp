@@ -96,8 +96,16 @@ namespace ironcast {
             static_cast<Selectable*>(self->UserData)->selected_[index] = selected;
         };
 
+        // Focus that landed here without a keyboard move (the window just got focus, and ImGui focused its
+        // first item) doesn't select or clear: only a real move shows the nav cursor.
+        ImGuiMultiSelectFlags flags = flags_;
+        const ImGuiContext& g = *ImGui::GetCurrentContext();
+        if (g.NavJustMovedToId != 0 && !g.NavCursorVisible) {
+            flags |= ImGuiMultiSelectFlags_NoAutoSelect | ImGuiMultiSelectFlags_NoAutoClear;
+        }
+
         const int selectedCount = static_cast<int>(std::ranges::count(selected_, true));
-        ImGuiMultiSelectIO* io = ImGui::BeginMultiSelect(flags_, selectedCount, static_cast<int>(count()));
+        ImGuiMultiSelectIO* io = ImGui::BeginMultiSelect(flags, selectedCount, static_cast<int>(count()));
         storage.ApplyRequests(io);
 
         const float rowHeight = ImGui::GetFontSize();
