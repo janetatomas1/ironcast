@@ -4,6 +4,7 @@ add_executable(gui_tests
     button_test.cpp
     checkbox_test.cpp
     coloredit_test.cpp
+    colorpicker_test.cpp
     drag_test.cpp
     dropdown_test.cpp
     input_test.cpp
