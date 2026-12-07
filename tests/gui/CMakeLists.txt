@@ -3,9 +3,18 @@ add_executable(gui_tests
     main.cpp
     button_test.cpp
     checkbox_test.cpp
+    coloredit_test.cpp
+    colorpicker_test.cpp
+    drag_test.cpp
+    dropdown_test.cpp
     input_test.cpp
     layout_test.cpp
+    radio_test.cpp
+    selectable_test.cpp
     slider_test.cpp
+    text_test.cpp
+    textinput_test.cpp
+    window_test.cpp
     runner_test.cpp
 )
 target_link_libraries(gui_tests PRIVATE ironcast::testing ironcast::opengl)

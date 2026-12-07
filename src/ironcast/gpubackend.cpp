@@ -59,6 +59,9 @@ namespace ironcast {
     void GPUBackend::create_context() {
         IMGUI_CHECKVERSION();
         imguiContext_ = ImGui::CreateContext();
+        // CreateContext() only makes it current when none is: with other windows open, the rest of the setup
+        // (and the platform/renderer backends after it) would land in another window's context.
+        ImGui::SetCurrentContext(imguiContext_);
         ImGuiIO& io = ImGui::GetIO();
         // ImGui keeps the pointer, not a copy; config_ outlives the context.
         io.IniFilename = config_.iniFile.empty() ? nullptr : config_.iniFile.c_str();
