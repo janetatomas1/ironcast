@@ -14,6 +14,7 @@ add_executable(gui_tests
     slider_test.cpp
     text_test.cpp
     textinput_test.cpp
+    window_test.cpp
     runner_test.cpp
 )
 target_link_libraries(gui_tests PRIVATE ironcast::testing ironcast::opengl)
