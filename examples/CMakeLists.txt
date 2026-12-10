@@ -15,10 +15,6 @@ if(IRONCAST_OPENGL)
 endif()
 if(IRONCAST_SDLGPU)
     list(APPEND IRONCAST_EXAMPLE_BACKENDS ironcast::sdlgpu)
-    # zion reads /proc and /sys, so it only builds on Linux.
-    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        list(PREPEND IRONCAST_EXAMPLE_NAMES zion)
-    endif()
 endif()
 
 # Emscripten defaults to .js; .html also generates a page that loads the .js and .wasm.
@@ -29,8 +25,6 @@ endif()
 foreach(example_name ${IRONCAST_EXAMPLE_NAMES})
     add_executable(${example_name} ${IRONCAST_EXAMPLES_DIR}/${example_name}.cpp)
     target_link_libraries(${example_name} PRIVATE ironcast::extras ${IRONCAST_EXAMPLE_BACKENDS})
-    # Examples load their images from the source tree, wherever they are run from.
-    target_compile_definitions(${example_name} PRIVATE IRONCAST_EXAMPLES_ASSETS="${IRONCAST_EXAMPLES_DIR}/assets")
     # Windows has no rpath: copy DLLs (SDL3) next to the example.
     if(WIN32)
         add_custom_command(

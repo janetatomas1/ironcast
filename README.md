@@ -72,21 +72,14 @@ int main(int argc, char** argv) {
 Examples, in [examples/](examples):
 
 - `hello`: the example above (Vulkan).
-- `zion`: a Linux system monitor, the full-app demo (SDL_GPU; Linux only).
 - `chart`: sine and cosine scrolling in a `ChartWidget` (Vulkan).
 - `chart3d`: a helix traced in a `Chart3DWidget` (OpenGL).
 
 ### zion
 
-| | |
-|:-:|:-:|
-| ![CPU tab: per-core load graphs while Burn CPU runs](docs/screenshots/zion-1-cpu-load.webp) | ![GPU & RAM tab with the card dropdown open](docs/screenshots/zion-2-gpu-ram.webp) |
-| Per-core load, live | GPU and RAM, with a dropdown open |
-| ![The window resized: the layout reflows and values wrap](docs/screenshots/zion-5-resized.webp) | ![The window made narrow](docs/screenshots/zion-4-resized-narrow.webp) |
-| Resized: the flexbox layout reflows | Narrower still |
-
-The screenshot at the top shows the widget inspector (F12): the widget tree, with the selected widget
-outlined in the app.
+The screenshot at the top is zion, a Linux system monitor built with ironcast, with the widget inspector
+(F12) open: the widget tree, with the selected widget outlined in the app. zion lives in
+[ironcast-extras](https://github.com/janetatomas1/ironcast-extras).
 
 ## Building
 
