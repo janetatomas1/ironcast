@@ -4,7 +4,66 @@ project(ironcast-extras VERSION 0.1.0)
 set(CMAKE_CXX_STANDARD 23)
 
 include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
 
 find_package(ironcast 0.5 CONFIG REQUIRED)
 
-option(IRONCAST_EXTRAS_CHARTS "Build ironcast::charts (ImPlot / ImPlot3D)" ON)
+# Add-ons are named after the library they wrap: target, namespace and headers all ironcast::<name>.
+set(IRONCAST_EXTRAS_COMPONENTS)
+
+# ironcast::implot: ChartWidget and Chart3DWidget (ImPlot / ImPlot3D).
+option(IRONCAST_EXTRAS_IMPLOT "Build ironcast::implot (ImPlot / ImPlot3D)" ON)
+if(IRONCAST_EXTRAS_IMPLOT)
+    add_library(
+        ironcast_implot
+        STATIC
+        src/implot/charttheme.cpp
+        src/implot/series.cpp
+        src/implot/chartwidget.cpp
+        src/implot/series3d.cpp
+        src/implot/chart3dwidget.cpp
+    )
+    add_library(ironcast::implot ALIAS ironcast_implot)
+    set_target_properties(ironcast_implot PROPERTIES EXPORT_NAME implot)
+    find_package(implot REQUIRED)
+    find_package(implot3d REQUIRED)
+    target_link_libraries(ironcast_implot PUBLIC ironcast::ironcast implot::implot implot3d::implot3d)
+    target_include_directories(
+        ironcast_implot
+        PUBLIC
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+    )
+    install(TARGETS ironcast_implot EXPORT ironcast-extrasTargets)
+    install(DIRECTORY include/ironcast/implot DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/ironcast)
+    list(APPEND IRONCAST_EXTRAS_COMPONENTS implot)
+endif()
+
+# CMake package: find_package(ironcast-extras COMPONENTS implot ...), from the build tree or an install.
+install(EXPORT ironcast-extrasTargets NAMESPACE ironcast:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ironcast-extras)
+export(EXPORT ironcast-extrasTargets NAMESPACE ironcast:: FILE ${PROJECT_BINARY_DIR}/ironcast-extrasTargets.cmake)
+configure_package_config_file(
+    ${PROJECT_SOURCE_DIR}/cmake/ironcast-extrasConfig.cmake.in
+    ${PROJECT_BINARY_DIR}/ironcast-extrasConfig.cmake
+    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ironcast-extras
+)
+# 0.x: minor versions may break the API, so only the same minor version matches.
+write_basic_package_version_file(
+    ${PROJECT_BINARY_DIR}/ironcast-extrasConfigVersion.cmake
+    COMPATIBILITY SameMinorVersion
+)
+install(
+    FILES ${PROJECT_BINARY_DIR}/ironcast-extrasConfig.cmake ${PROJECT_BINARY_DIR}/ironcast-extrasConfigVersion.cmake
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ironcast-extras
+)
+
+option(IRONCAST_EXTRAS_BUILD_EXAMPLES "Build the examples" ${PROJECT_IS_TOP_LEVEL})
+if(IRONCAST_EXTRAS_BUILD_EXAMPLES)
+    add_subdirectory(examples)
+endif()
+
+option(IRONCAST_EXTRAS_TESTS "Build the tests" ${PROJECT_IS_TOP_LEVEL})
+if(IRONCAST_EXTRAS_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
