@@ -13,6 +13,18 @@ find_package(ironcast-extras CONFIG REQUIRED COMPONENTS implot)
 target_link_libraries(app PRIVATE ironcast::opengl ironcast::implot)
 ```
 
+## zion
+
+`examples/zion`: a Linux system monitor (CPU, processes, system info, logs), the full-app demo (SDL_GPU;
+Linux only).
+
+| | |
+|:-:|:-:|
+| ![CPU tab: per-core load graphs while Burn CPU runs](docs/screenshots/zion-1-cpu-load.webp) | ![GPU & RAM tab with the card dropdown open](docs/screenshots/zion-2-gpu-ram.webp) |
+| Per-core load, live | GPU and RAM, with a dropdown open |
+| ![The window resized: the layout reflows and values wrap](docs/screenshots/zion-5-resized.webp) | ![The window made narrow](docs/screenshots/zion-4-resized-narrow.webp) |
+| Resized: the flexbox layout reflows | Narrower still |
+
 ## Building
 
 Dependencies come from Conan, through the recipes in `submodules/conanfiles` (ironcast included):

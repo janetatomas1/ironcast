@@ -6,6 +6,10 @@ endif()
 if(TARGET ironcast::implot AND TARGET ironcast::opengl)
     list(APPEND IRONCAST_EXTRAS_EXAMPLES "implot/chart3d|ironcast::opengl")
 endif()
+# zion: a system monitor. It reads /proc and /sys, so it only builds on Linux.
+if(TARGET ironcast::implot AND TARGET ironcast::sdlgpu AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    list(APPEND IRONCAST_EXTRAS_EXAMPLES "zion/zion|ironcast::sdlgpu")
+endif()
 
 # Emscripten defaults to .js; .html also generates a page that loads the .js and .wasm.
 if(EMSCRIPTEN)
@@ -19,6 +23,9 @@ foreach(example ${IRONCAST_EXTRAS_EXAMPLES})
     string(REPLACE "/" "_" name "${path}")
     add_executable(${name} ${path}.cpp)
     target_link_libraries(${name} PRIVATE ironcast::implot ${backend})
+    # Examples load their images from the source tree, wherever they are run from.
+    get_filename_component(dir ${path} DIRECTORY)
+    target_compile_definitions(${name} PRIVATE IRONCAST_EXAMPLES_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/${dir}/assets")
     # Windows has no rpath: copy DLLs (SDL3) next to the example.
     if(WIN32)
         add_custom_command(
