@@ -41,6 +41,7 @@
 #include <ironcast/checkbox.hpp>
 #include <ironcast/dropdown.hpp>
 #include <ironcast/implot/chartwidget.hpp>
+#include <ironcast/background/background.hpp>
 #include <ironcast/inspector/inspector.hpp>
 #include <ironcast/text.hpp>
 #include <ironcast/textinput.hpp>
@@ -54,7 +55,7 @@ using namespace ironcast::implot;
 
 constexpr char glyphs[] = "0123456789ABCDEFXYZ:.=*+-<>|$#@";
 
-// Animated "digital rain" background painter for Window::set_background_painter(). Falling columns of
+// Animated "digital rain" background painter for ironcast::background::Background. Falling columns of
 // glyphs in the current font, coloured with the theme's text colour. Keeps the loop drawing while set.
 class MatrixRain {
     struct Column {
@@ -1353,8 +1354,8 @@ int main(const int argc, char** argv) {
     theme.font = &Font::jetbrains_mono();
 
     app.set_theme(theme);
-    app.set_background_painter([] {
-        return BackgroundPainter(MatrixRain{});
+    app.add_plugin<ironcast::background::Background>().set_painter([] {
+        return ironcast::background::Painter(MatrixRain{});
     });
 
     app.set_backend_factory([] (const WindowConfig &config) {

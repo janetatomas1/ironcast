@@ -18,12 +18,17 @@ endif()
 
 # GUI tests: one executable, one CTest test (and process) per IRONCAST_TEST. Need ironcast built with
 # IRONCAST_TESTING and its OpenGL backend.
-if(TARGET ironcast::testing AND TARGET ironcast::opengl AND TARGET ironcast::inspector)
-    add_executable(gui_tests
-        main.cpp
-        inspector/inspector_test.cpp
-    )
-    target_link_libraries(gui_tests PRIVATE ironcast::testing ironcast::opengl ironcast::inspector)
+if(TARGET ironcast::testing AND TARGET ironcast::opengl)
+    add_executable(gui_tests main.cpp)
+    target_link_libraries(gui_tests PRIVATE ironcast::testing ironcast::opengl)
+    if(TARGET ironcast::inspector)
+        target_sources(gui_tests PRIVATE inspector/inspector_test.cpp)
+        target_link_libraries(gui_tests PRIVATE ironcast::inspector)
+    endif()
+    if(TARGET ironcast::background)
+        target_sources(gui_tests PRIVATE background/background_test.cpp)
+        target_link_libraries(gui_tests PRIVATE ironcast::background)
+    endif()
     # Windows has no rpath: copy DLLs (SDL3) next to the executable. Before ironcast_discover_tests, which runs
     # it right after linking.
     if(WIN32)

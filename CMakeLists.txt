@@ -62,6 +62,24 @@ if(IRONCAST_EXTRAS_INSPECTOR)
     list(APPEND IRONCAST_EXTRAS_COMPONENTS inspector)
 endif()
 
+# ironcast::background: window background images and painters, a plugin. No dependency beyond ironcast.
+option(IRONCAST_EXTRAS_BACKGROUND "Build ironcast::background (window background plugin)" ON)
+if(IRONCAST_EXTRAS_BACKGROUND)
+    add_library(ironcast_background STATIC src/background/background.cpp)
+    add_library(ironcast::background ALIAS ironcast_background)
+    set_target_properties(ironcast_background PROPERTIES EXPORT_NAME background)
+    target_link_libraries(ironcast_background PUBLIC ironcast::ironcast)
+    target_include_directories(
+        ironcast_background
+        PUBLIC
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+    )
+    install(TARGETS ironcast_background EXPORT ironcast-extrasTargets)
+    install(DIRECTORY include/ironcast/background DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/ironcast)
+    list(APPEND IRONCAST_EXTRAS_COMPONENTS background)
+endif()
+
 # CMake package: find_package(ironcast-extras COMPONENTS implot ...), from the build tree or an install.
 install(EXPORT ironcast-extrasTargets NAMESPACE ironcast:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ironcast-extras)
 export(EXPORT ironcast-extrasTargets NAMESPACE ironcast:: FILE ${PROJECT_BINARY_DIR}/ironcast-extrasTargets.cmake)

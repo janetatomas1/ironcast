@@ -8,6 +8,7 @@ and headers are all `ironcast::<name>` / `<ironcast/<name>/...>`.
 |--------------------|------------------------------------------------------|--------------------------|
 | `ironcast::implot` | `ChartWidget`, `Chart3DWidget` (ImPlot / ImPlot3D)   | `IRONCAST_EXTRAS_IMPLOT` |
 | `ironcast::inspector` | Widget inspector plugin, F12 (no extra dependency) | `IRONCAST_EXTRAS_INSPECTOR` |
+| `ironcast::background` | Window background images and painters, a plugin (no extra dependency) | `IRONCAST_EXTRAS_BACKGROUND` |
 
 ```cmake
 find_package(ironcast-extras CONFIG REQUIRED COMPONENTS implot inspector)

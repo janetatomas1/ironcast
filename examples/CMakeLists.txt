@@ -8,8 +8,9 @@ if(TARGET ironcast::implot AND TARGET ironcast::opengl)
     list(APPEND IRONCAST_EXTRAS_EXAMPLES "implot/chart3d|ironcast::opengl")
 endif()
 # zion: a system monitor. It reads /proc and /sys, so it only builds on Linux.
-if(TARGET ironcast::implot AND TARGET ironcast::inspector AND TARGET ironcast::sdlgpu AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    list(APPEND IRONCAST_EXTRAS_EXAMPLES "zion/zion|ironcast::sdlgpu|ironcast::inspector")
+if(TARGET ironcast::implot AND TARGET ironcast::inspector AND TARGET ironcast::background AND TARGET ironcast::sdlgpu
+   AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    list(APPEND IRONCAST_EXTRAS_EXAMPLES "zion/zion|ironcast::sdlgpu|ironcast::inspector|ironcast::background")
 endif()
 
 # Emscripten defaults to .js; .html also generates a page that loads the .js and .wasm.
