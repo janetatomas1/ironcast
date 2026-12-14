@@ -16,7 +16,6 @@
 namespace ironcast {
     class Ironcast;
     class WindowManager;
-    class Inspector;
 
     // An SDL event for Window::on_event(). A slot sets handled to consume it: later slots still see it, but neither
     // ImGui nor ironcast processes it (a handled close request leaves the window open).
@@ -34,8 +33,6 @@ namespace ironcast {
         WindowManager *manager_ = nullptr;
         std::unique_ptr<Widget> rootWidget_;
         std::unique_ptr<GPUBackend> backend_;
-        // Non-null while the inspector is open.
-        std::unique_ptr<Inspector> inspector_;
         Signal<Event&> onEvent_;
         Signal<> onDraw_;
     public:
@@ -90,16 +87,9 @@ namespace ironcast {
         // icon once shown, it only stops a later default from replacing it.
         void set_icon(const Image* image);
         [[nodiscard]] const Image* icon() const;
-        // Widget inspector overlay, also toggled with F12. Does nothing when ironcast is built with
-        // IRONCAST_INSPECTOR=OFF.
-        void set_inspector(bool open);
-        [[nodiscard]] bool inspector_open() const;
-        // Called by the backend each frame, after the root widget's ImGui window has ended.
-        void update_inspector();
         // Each event for this window, before ImGui. Events that belong to no window reach every window.
         Signal<Event&>& on_event();
-        // Each frame, after the root widget, inside the ImGui frame: slots can draw (e.g. overlays). The
-        // inspector draws after them.
+        // Each frame, after the root widget, inside the ImGui frame: slots can draw (e.g. overlays).
         Signal<>& on_draw();
     };
 }

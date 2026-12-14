@@ -5,7 +5,6 @@
 
 #include "ironcast/window.hpp"
 #include "ironcast/ironcast.hpp"
-#include "ironcast/inspector.hpp"
 
 namespace ironcast {
     Window::Window(std::unique_ptr<GPUBackend> backend, std::unique_ptr<Widget> widget)
@@ -193,31 +192,6 @@ namespace ironcast {
     void Window::set_background_painter(BackgroundPainter painter) {
         IRONCAST_DEBUG_ASSERT(backend_ != nullptr, "Window::set_background_painter called with no backend");
         backend_->set_background_painter(std::move(painter));
-    }
-
-    void Window::set_inspector(bool open) {
-#ifdef IRONCAST_INSPECTOR
-        if (!open) {
-            inspector_.reset();
-        } else if (inspector_ == nullptr) {
-            inspector_ = std::make_unique<Inspector>();
-        }
-#endif
-    }
-
-    bool Window::inspector_open() const {
-        return inspector_ != nullptr;
-    }
-
-    void Window::update_inspector() {
-#ifdef IRONCAST_INSPECTOR
-        if (ImGui::IsKeyPressed(ImGuiKey_F12, false)) {
-            set_inspector(inspector_ == nullptr);
-        }
-        if (inspector_ != nullptr && rootWidget_ != nullptr && !inspector_->update(*rootWidget_)) {
-            inspector_.reset();
-        }
-#endif
     }
 
     Signal<Event&>& Window::on_event() {

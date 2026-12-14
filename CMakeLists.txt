@@ -236,13 +236,6 @@ if(IRONCAST_BUNDLE_FONTS)
     target_compile_definitions(ironcast PUBLIC IRONCAST_BUNDLE_FONTS)
 endif()
 
-# Widget inspector overlay, opened with F12 or Window::set_inspector(). Turn off for shipped apps.
-option(IRONCAST_INSPECTOR "Build the widget inspector overlay" ON)
-if(IRONCAST_INSPECTOR)
-    target_sources(ironcast PRIVATE ${IRONCAST_SOURCE_DIR}/inspector.cpp)
-    target_compile_definitions(ironcast PRIVATE IRONCAST_INSPECTOR)
-endif()
-
 configure_file(
     ${IRONCAST_HEADER_DIR}/ironcast/version.hpp.in
     ${CMAKE_CURRENT_BINARY_DIR}/include/ironcast/version.hpp

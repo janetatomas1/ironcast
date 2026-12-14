@@ -279,8 +279,8 @@ Later: skip `update()` for minimized or occluded windows (`SDL_WINDOW_MINIMIZED`
 
 ### Inspector (done)
 
-A devtools-like window per `Window`, toggled with F12 or `Window::set_inspector()`. Built with
-`IRONCAST_INSPECTOR` (on by default); without it both do nothing.
+A devtools-like window per `Window`, toggled with F12 or `Inspector::set_open()`. A plugin in ironcast-extras
+(`ironcast::inspector`): apps that want it call `app.add_plugin<ironcast::inspector::Inspector>()`.
 
 - The widget tree, walked through the Yoga tree, with each widget's demangled type, title and id.
   The selected and hovered widgets are kept by id, so a destroyed widget just drops out.
@@ -313,7 +313,7 @@ Optional features an app adds, which hook into the app's and each window's lifec
 living in the core. Not started; the design is open. Build it when one of these needs it.
 
 - **Dev tools.**
-  - **Inspector:** moved out of the core, added by the apps that want it.
+  - **Inspector:** done, `ironcast::inspector` in ironcast-extras.
   - **Overlays:** FPS and frame time, profiler (Tracy), ImGui's demo and metrics windows.
   - **Live theme editing.**
 - **Integrations.**

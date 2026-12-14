@@ -19,7 +19,8 @@ loop, windows and GPU backends. Your UI is a tree of retained widgets, which ImG
 - **Signals and plugins:** window, event, draw and exit signals; plugins that hook into them.
 - **Themes and fonts:** app-wide themes, per-widget style overrides, and bundled fonts (Inter, JetBrains Mono,
   Noto Sans).
-- **Widget inspector:** F12 opens a devtools-like overlay: the live widget tree, the selected widget's computed
+- **Widget inspector:** a plugin in [ironcast-extras](https://github.com/janetatomas1/ironcast-extras)
+  (`ironcast::inspector`). F12 opens a devtools-like overlay: the live widget tree, the selected widget's computed
   layout and flex properties, and its box drawn over the app.
 - **Charts:** `ChartWidget` and `Chart3DWidget` (ImPlot / ImPlot3D) in `ironcast::extras`.
 - **GUI testing:** tests that run in a real app, offscreen, with simulated input and checks on layout and
@@ -109,7 +110,7 @@ ctest --preset gcc-debug
 The `msvc` presets need a Visual Studio developer prompt, as Ninja uses its environment.
 
 CMake options, all on by default: `IRONCAST_OPENGL`, `IRONCAST_SDLGPU`, `IRONCAST_WEBGPU`, `IRONCAST_VULKAN`,
-`IRONCAST_EXTRAS`, `IRONCAST_BUNDLE_FONTS`, `IRONCAST_INSPECTOR`, `IRONCAST_TESTING`, `IRONCAST_GUI_TESTS`. Examples
+`IRONCAST_EXTRAS`, `IRONCAST_BUNDLE_FONTS`, `IRONCAST_TESTING`, `IRONCAST_GUI_TESTS`. Examples
 and unit tests build when ironcast is the top-level project (`IRONCAST_BUILD_EXAMPLES`, `IRONCAST_UNIT_TESTS`).
 
 ## Testing

@@ -190,17 +190,3 @@ IRONCAST_TEST_CO(TwoWindows, "window", "on_draw_every_frame") {
     co_await frames(5);
     CHECK_NEAR(draws, 5, 1);
 }
-
-// F12 opens the inspector and closes it again; set_inspector() does the same.
-IRONCAST_TEST_CO(TwoWindows, "window", "inspector") {
-    CHECK(!window().inspector_open());
-    co_await press(scene(), ImGuiKey_F12);
-    CHECK(window().inspector_open());
-    co_await press(scene(), ImGuiKey_F12);
-    CHECK(!window().inspector_open());
-
-    window().set_inspector(true);
-    CHECK(window().inspector_open());
-    window().set_inspector(false);
-    CHECK(!window().inspector_open());
-}

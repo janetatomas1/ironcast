@@ -114,7 +114,6 @@ namespace ironcast {
 
         ImGui::End();
         window_->on_draw()();
-        window_->update_inspector();
         ImGui::Render();
     }
 
