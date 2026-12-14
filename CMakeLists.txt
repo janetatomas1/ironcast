@@ -39,6 +39,29 @@ if(IRONCAST_EXTRAS_IMPLOT)
     list(APPEND IRONCAST_EXTRAS_COMPONENTS implot)
 endif()
 
+# ironcast::inspector: devtools-like widget inspector, a plugin (F12). No dependency beyond ironcast.
+option(IRONCAST_EXTRAS_INSPECTOR "Build ironcast::inspector (widget inspector plugin)" ON)
+if(IRONCAST_EXTRAS_INSPECTOR)
+    add_library(
+        ironcast_inspector
+        STATIC
+        src/inspector/inspector.cpp
+        src/inspector/overlay.cpp
+    )
+    add_library(ironcast::inspector ALIAS ironcast_inspector)
+    set_target_properties(ironcast_inspector PROPERTIES EXPORT_NAME inspector)
+    target_link_libraries(ironcast_inspector PUBLIC ironcast::ironcast)
+    target_include_directories(
+        ironcast_inspector
+        PUBLIC
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+    )
+    install(TARGETS ironcast_inspector EXPORT ironcast-extrasTargets)
+    install(DIRECTORY include/ironcast/inspector DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/ironcast)
+    list(APPEND IRONCAST_EXTRAS_COMPONENTS inspector)
+endif()
+
 # CMake package: find_package(ironcast-extras COMPONENTS implot ...), from the build tree or an install.
 install(EXPORT ironcast-extrasTargets NAMESPACE ironcast:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ironcast-extras)
 export(EXPORT ironcast-extrasTargets NAMESPACE ironcast:: FILE ${PROJECT_BINARY_DIR}/ironcast-extrasTargets.cmake)

@@ -41,6 +41,7 @@
 #include <ironcast/checkbox.hpp>
 #include <ironcast/dropdown.hpp>
 #include <ironcast/implot/chartwidget.hpp>
+#include <ironcast/inspector/inspector.hpp>
 #include <ironcast/text.hpp>
 #include <ironcast/textinput.hpp>
 #include <ironcast/logwidget.hpp>
@@ -1364,6 +1365,7 @@ int main(const int argc, char** argv) {
         app.set_icon(&app.add_image(std::move(*icon)));
     }
 
+    app.add_plugin<ironcast::inspector::Inspector>();
     app.add_window<Root>();
     spdlog::info("zion started, F12 opens the widget inspector");
 

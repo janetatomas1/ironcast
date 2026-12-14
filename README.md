@@ -7,10 +7,17 @@ and headers are all `ironcast::<name>` / `<ironcast/<name>/...>`.
 | Target             | What                                                 | Option                   |
 |--------------------|------------------------------------------------------|--------------------------|
 | `ironcast::implot` | `ChartWidget`, `Chart3DWidget` (ImPlot / ImPlot3D)   | `IRONCAST_EXTRAS_IMPLOT` |
+| `ironcast::inspector` | Widget inspector plugin, F12 (no extra dependency) | `IRONCAST_EXTRAS_INSPECTOR` |
 
 ```cmake
-find_package(ironcast-extras CONFIG REQUIRED COMPONENTS implot)
-target_link_libraries(app PRIVATE ironcast::opengl ironcast::implot)
+find_package(ironcast-extras CONFIG REQUIRED COMPONENTS implot inspector)
+target_link_libraries(app PRIVATE ironcast::opengl ironcast::implot ironcast::inspector)
+```
+
+```cpp
+#include <ironcast/inspector/inspector.hpp>
+
+app.add_plugin<ironcast::inspector::Inspector>();  // F12 in any window
 ```
 
 ## zion
