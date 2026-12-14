@@ -22,7 +22,7 @@ loop, windows and GPU backends. Your UI is a tree of retained widgets, which ImG
 - **Widget inspector:** a plugin in [ironcast-extras](https://github.com/janetatomas1/ironcast-extras)
   (`ironcast::inspector`). F12 opens a devtools-like overlay: the live widget tree, the selected widget's computed
   layout and flex properties, and its box drawn over the app.
-- **Charts:** `ChartWidget` and `Chart3DWidget` (ImPlot / ImPlot3D) in `ironcast::extras`.
+- **Charts:** `ChartWidget` and `Chart3DWidget` (ImPlot / ImPlot3D) in ironcast-extras (`ironcast::implot`).
 - **GUI testing:** tests that run in a real app, offscreen, with simulated input and checks on layout and
   drawing (see [Testing](#testing)).
 
@@ -36,8 +36,6 @@ Each graphics backend is its own library and namespace. Pick one in code with `s
 | `ironcast::sdlgpu`  | SDL_GPU (Vulkan, Metal or D3D12)            | ✓                  | ✓                        |                  |
 | `ironcast::webgpu`  | WebGPU (Dawn, or the browser's)             | ✓                  | ✓                        | ✓                |
 | `ironcast::vulkan`  | Vulkan 1.3 (Vulkan-Hpp, vk-bootstrap, VMA)  | ✓                  | ✓                        |                  |
-
-`ironcast::extras` adds `ChartWidget` and `Chart3DWidget` (ImPlot / ImPlot3D).
 
 ## Example
 
@@ -73,8 +71,6 @@ int main(int argc, char** argv) {
 Examples, in [examples/](examples):
 
 - `hello`: the example above (Vulkan).
-- `chart`: sine and cosine scrolling in a `ChartWidget` (Vulkan).
-- `chart3d`: a helix traced in a `Chart3DWidget` (OpenGL).
 
 ### zion
 
@@ -110,7 +106,7 @@ ctest --preset gcc-debug
 The `msvc` presets need a Visual Studio developer prompt, as Ninja uses its environment.
 
 CMake options, all on by default: `IRONCAST_OPENGL`, `IRONCAST_SDLGPU`, `IRONCAST_WEBGPU`, `IRONCAST_VULKAN`,
-`IRONCAST_EXTRAS`, `IRONCAST_BUNDLE_FONTS`, `IRONCAST_TESTING`, `IRONCAST_GUI_TESTS`. Examples
+`IRONCAST_BUNDLE_FONTS`, `IRONCAST_TESTING`, `IRONCAST_GUI_TESTS`. Examples
 and unit tests build when ironcast is the top-level project (`IRONCAST_BUILD_EXAMPLES`, `IRONCAST_UNIT_TESTS`).
 
 ## Testing

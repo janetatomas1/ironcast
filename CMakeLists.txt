@@ -192,25 +192,6 @@ if(NOT IRONCAST_OPENGL AND NOT IRONCAST_SDLGPU AND NOT IRONCAST_WEBGPU AND NOT I
     message(STATUS "ironcast: no real backend built (IRONCAST_OPENGL, IRONCAST_SDLGPU, IRONCAST_WEBGPU and IRONCAST_VULKAN are off); only NullBackend, which draws nothing")
 endif()
 
-# Optional widgets on top of ironcast: ChartWidget and Chart3DWidget (ImPlot / ImPlot3D).
-option(IRONCAST_EXTRAS "Build the extras library" ON)
-if(IRONCAST_EXTRAS)
-    add_library(
-        ironcast_extras
-        STATIC
-        ${IRONCAST_SOURCE_DIR}/extras/charttheme.cpp
-        ${IRONCAST_SOURCE_DIR}/extras/series.cpp
-        ${IRONCAST_SOURCE_DIR}/extras/chartwidget.cpp
-        ${IRONCAST_SOURCE_DIR}/extras/series3d.cpp
-        ${IRONCAST_SOURCE_DIR}/extras/chart3dwidget.cpp
-    )
-    add_library(ironcast::extras ALIAS ironcast_extras)
-    set_target_properties(ironcast_extras PROPERTIES EXPORT_NAME extras)
-    find_package(implot REQUIRED)
-    find_package(implot3d REQUIRED)
-    target_link_libraries(ironcast_extras PUBLIC ironcast implot::implot implot3d::implot3d)
-endif()
-
 # Inter, JetBrains Mono and Noto Sans (OFL, see fonts/*/OFL.txt) compiled in as Font::inter() etc.
 option(IRONCAST_BUNDLE_FONTS "Embed the fonts in fonts/ (~1.3 MB)" ON)
 if(IRONCAST_BUNDLE_FONTS)
@@ -267,9 +248,6 @@ endif()
 if(IRONCAST_VULKAN)
     install(TARGETS ironcast_vulkan EXPORT ironcastTargets)
 endif()
-if(IRONCAST_EXTRAS)
-    install(TARGETS ironcast_extras EXPORT ironcastTargets)
-endif()
 if(NOT IRONCAST_OPENGL)
     list(APPEND IRONCAST_INSTALL_EXCLUDE PATTERN "opengl" EXCLUDE)
 endif()
@@ -281,9 +259,6 @@ if(NOT IRONCAST_WEBGPU)
 endif()
 if(NOT IRONCAST_VULKAN)
     list(APPEND IRONCAST_INSTALL_EXCLUDE PATTERN "vulkan" EXCLUDE)
-endif()
-if(NOT IRONCAST_EXTRAS)
-    list(APPEND IRONCAST_INSTALL_EXCLUDE PATTERN "extras" EXCLUDE)
 endif()
 install(
     DIRECTORY ${IRONCAST_HEADER_DIR}

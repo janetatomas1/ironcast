@@ -118,7 +118,7 @@ Every widget owns a `Style` (`Widget::style()`), holding only the values that we
   entry's own style around it. Each entry has an entry owner (`Widget::set_entry_owner()`, an id,
   set when it is added): marking the entry dirty (title, style) marks its owner too, through a
   submenu up to the bar.
-- **App-wide theme.** `Ironcast::set_theme(Theme)` (`ImGuiStyle`, `ImPlotStyle`, `ImPlot3DStyle`, unscaled)
+- **App-wide theme.** `Ironcast::set_theme(Theme)` (`ImGuiStyle`, unscaled)
   is copied into each window's contexts in `opengl::Backend::init()`, then DPI-scaled. Setting it later
   re-themes open windows through an action (between frames) and marks their trees dirty.
   `Theme::font` (`const Font*`, bytes loaded without an ImGui context) is borrowed by each window's atlas
@@ -317,7 +317,7 @@ living in the core. Not started; the design is open. Build it when one of these 
   - **Overlays:** FPS and frame time, profiler (Tracy), ImGui's demo and metrics windows.
   - **Live theme editing.**
 - **Integrations.**
-  - **ImPlot / ImPlot3D:** a context per window.
+  - **ImPlot / ImPlot3D:** done, `ironcast::implot` in ironcast-extras.
   - **Datoviz:** GPU device set up before the first window and released after the last one.
   - **Scripting consoles and remote control:** e.g. over a socket.
 - **Testing.**
@@ -334,5 +334,5 @@ living in the core. Not started; the design is open. Build it when one of these 
 
 ## Tests
 
-`tests/unit/` (GoogleTest, `ctest`, `IRONCAST_UNIT_TESTS`): measuring, colour parsing, `Series` and
+`tests/unit/` (GoogleTest, `ctest`, `IRONCAST_UNIT_TESTS`): measuring, colour parsing and
 `ActionManager`. Still uncovered: `Style` push/pop and inheritance, frame policies, logging.

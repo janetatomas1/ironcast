@@ -10,7 +10,6 @@ namespace ironcast {
 
     // App-wide look, copied into every window's ImGui context when it is created.
     // Sizes are unscaled; each window scales them for its display. Defaults are ImGui's dark style.
-    // Charts have their own ChartTheme (ironcast/extras/charttheme.hpp).
     struct Theme {
         ImGuiStyle style;
         // Each window's default font, replacing Window::set_font() when the theme is applied; its size is

@@ -7,7 +7,6 @@ set(
     IRONCAST_TESTS
     measure_test
     color_test
-    series_test
     actionmanager_test
     container_test
     pluginmanager_test
@@ -27,4 +26,3 @@ foreach(test ${IRONCAST_TESTS})
     endif()
     gtest_discover_tests(${test} PROPERTIES LABELS unit)
 endforeach()
-target_link_libraries(series_test PRIVATE ironcast::extras)
