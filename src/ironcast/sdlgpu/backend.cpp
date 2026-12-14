@@ -87,10 +87,10 @@ namespace ironcast::sdlgpu {
         // The backends and the context are per window; shut them down while this window's context is current.
         make_current();
         ImGui_ImplSDLGPU3_Shutdown();
-        if (backgroundImage_ != nullptr) {
-            SDL_ReleaseGPUTexture(device_.get(), backgroundImage_);
-            backgroundImage_ = nullptr;
+        for (SDL_GPUTexture* texture : textures_) {
+            SDL_ReleaseGPUTexture(device_.get(), texture);
         }
+        textures_.clear();
         destroy_context();
 
         SDL_ReleaseWindowFromGPUDevice(device_.get(), handle_);
@@ -137,23 +137,21 @@ namespace ironcast::sdlgpu {
         SDL_SubmitGPUCommandBuffer(commandBuffer);
     }
 
-    ImTextureID Backend::upload_background() {
+    ImTextureID Backend::create_texture(const Image& image) {
+        SDL_GPUTexture* texture = upload_texture(image);
+        if (texture == nullptr) {
+            return ImTextureID_Invalid;
+        }
+        textures_.insert(texture);
+        return static_cast<ImTextureID>(reinterpret_cast<intptr_t>(texture));
+    }
+
+    void Backend::destroy_texture(ImTextureID texture) {
+        auto* gpuTexture = reinterpret_cast<SDL_GPUTexture*>(static_cast<intptr_t>(texture));
         // SDL defers the release until frames in flight are done with it.
-        if (backgroundImage_ != nullptr) {
-            SDL_ReleaseGPUTexture(device_.get(), backgroundImage_);
-            backgroundImage_ = nullptr;
+        if (textures_.erase(gpuTexture) != 0) {
+            SDL_ReleaseGPUTexture(device_.get(), gpuTexture);
         }
-
-        if (background_ == nullptr) {
-            return ImTextureID_Invalid;
-        }
-
-        backgroundImage_ = upload_texture(*background_);
-        if (backgroundImage_ == nullptr) {
-            return ImTextureID_Invalid;
-        }
-
-        return static_cast<ImTextureID>(reinterpret_cast<intptr_t>(backgroundImage_));
     }
 
     SDL_GPUDevice* Backend::device() const {

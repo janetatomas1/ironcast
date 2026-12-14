@@ -30,9 +30,6 @@ namespace ironcast::vulkan {
         // Creates the swapchain at the window's size in pixels, replacing the current one.
         void recreate_swapchain();
 
-    protected:
-        ImTextureID upload_background() override;
-
     public:
         Backend(const WindowConfig &config = {}, const BackendConfig &gpuConfig = {});
         ~Backend() override;
@@ -41,5 +38,7 @@ namespace ironcast::vulkan {
         void destroy() override;
         // Shared by every window this backend type makes; for RenderWidget. Call it after init().
         [[nodiscard]] SharedDevice& shared_device() const;
+        ImTextureID create_texture(const Image& image) override;
+        void destroy_texture(ImTextureID texture) override;
     };
 }

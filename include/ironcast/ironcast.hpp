@@ -31,9 +31,6 @@ namespace ironcast {
         std::vector<std::unique_ptr<Font>> fonts_;
         // Like fonts_: before windowManager_, heap-allocated for stable addresses.
         std::vector<std::unique_ptr<Image>> images_;
-        const Image* background_ = nullptr;
-        float backgroundOpacity_ = 1.0f;
-        std::function<BackgroundPainter()> backgroundPainterFactory_;
         BackendFactory backendFactory_;
         const Image* icon_ = nullptr;
         WindowManager windowManager_ = WindowManager(*this);
@@ -96,21 +93,11 @@ namespace ironcast {
         // Frees a font from add_font() on the next frame. It must not be the current theme's font (set another
         // theme first); references to it dangle afterwards.
         void remove_font(const Font& font);
-        // The app keeps the image until it exits or remove_image(); windows draw it with set_background().
+        // The app keeps the image until it exits or remove_image(), e.g. for set_icon() or a background.
         const Image& add_image(Image image);
-        // Frees an image from add_image() on the next frame. Neither the app nor an open window may use it as
-        // its background, nor the app as its icon.
+        // Frees an image from add_image() on the next frame. It must not be the app's icon, nor still in use
+        // elsewhere (a texture made from it may stay).
         void remove_image(const Image& image);
-        // Default background for windows created afterwards: Window::init() takes it unless the window already
-        // has one. Use an image from add_image(); nullptr = none.
-        void set_background(const Image* image, float opacity = 1.0f);
-        [[nodiscard]] const Image* background() const;
-        [[nodiscard]] float background_opacity() const;
-        // Makes the background painter for each window created afterwards (painters keep per-window state, so
-        // each window gets its own). Window::init() calls it unless the window already has a painter.
-        // Empty = none.
-        void set_background_painter(std::function<BackgroundPainter()> factory);
-        [[nodiscard]] const std::function<BackgroundPainter()>& background_painter_factory() const;
         // Makes the backend of each window created afterwards (opengl::Backend, sdlgpu::Backend, ...). There is
         // no default: the app sets one before adding windows.
         void set_backend_factory(BackendFactory factory);

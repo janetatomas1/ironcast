@@ -7,6 +7,8 @@
 #include <SDL3/SDL.h>
 #include <imgui.h>
 
+#include <ironcast/gpubackend.hpp>
+#include <ironcast/image.hpp>
 #include <ironcast/ironcast.hpp>
 #include <ironcast/testing/input.hpp>
 #include <ironcast/testing/testing.hpp>
@@ -189,4 +191,39 @@ IRONCAST_TEST_CO(TwoWindows, "window", "on_draw_every_frame") {
     Connection connection = window().on_draw().connect([&draws] { draws += 1; });
     co_await frames(5);
     CHECK_NEAR(draws, 5, 1);
+}
+
+// on_draw_background() runs once per frame with the window's rectangle.
+IRONCAST_TEST_CO(TwoWindows, "window", "on_draw_background") {
+    int draws = 0;
+    ImVec2 min;
+    ImVec2 max;
+    Connection connection = window().on_draw_background().connect([&](ImDrawList&, ImVec2 from, ImVec2 to) {
+        draws += 1;
+        min = from;
+        max = to;
+    });
+    co_await frames(5);
+    CHECK_NEAR(draws, 5, 1);
+    CHECK(min.x == 0.0f && min.y == 0.0f);
+    CHECK(max.x == static_cast<float>(window().backend()->width()));
+    CHECK(max.y == static_cast<float>(window().backend()->height()));
+}
+
+// create_texture() gives an id ImGui can draw; destroy_texture() frees it, and ignores ImTextureID_Invalid.
+IRONCAST_TEST_CO(TwoWindows, "window", "texture") {
+    const Image image(2, 2, std::vector<std::byte>(16, std::byte{255}));
+    GPUBackend& backend = *window().backend();
+    backend.make_current();
+    const ImTextureID texture = backend.create_texture(image);
+    CHECK(texture != ImTextureID_Invalid);
+    Connection connection = window().on_draw_background().connect([texture](ImDrawList& list, ImVec2 min, ImVec2) {
+        list.AddImage(texture, min, ImVec2(min.x + 2.0f, min.y + 2.0f));
+    });
+    co_await frames(2);
+    connection.disconnect();
+    backend.make_current();
+    backend.destroy_texture(texture);
+    backend.destroy_texture(ImTextureID_Invalid);
+    co_await frames(1);
 }

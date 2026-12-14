@@ -35,6 +35,7 @@ namespace ironcast {
         std::unique_ptr<GPUBackend> backend_;
         Signal<Event&> onEvent_;
         Signal<> onDraw_;
+        Signal<ImDrawList&, ImVec2, ImVec2> onDrawBackground_;
     public:
         virtual ~Window();
         Window(const Window&) = delete;
@@ -75,12 +76,6 @@ namespace ironcast {
         // Primary font for the whole window (ImGuiIO::FontDefault); widget styles still override it.
         // Must come from this window's load_font(). nullptr = ImGui's default font.
         void set_font(ImFont* font);
-        // Drawn stretched over the whole window, behind every widget. Use an image from Ironcast::add_image();
-        // nullptr removes it. Below opacity 1 the theme's WindowBg shows through.
-        void set_background(const Image* image, float opacity = 1.0f);
-        [[nodiscard]] const Image* background() const;
-        // Custom background drawn every frame on top of the image, Empty removes it.
-        void set_background_painter(BackgroundPainter painter);
         // Title bar / taskbar icon, replacing the app's default (Ironcast::set_icon()). Use an image from
         // Ironcast::add_image(); SDL copies it, so the image may be removed afterwards
         // (icon() then dangles). nullptr can't remove an
@@ -91,5 +86,8 @@ namespace ironcast {
         Signal<Event&>& on_event();
         // Each frame, after the root widget, inside the ImGui frame: slots can draw (e.g. overlays).
         Signal<>& on_draw();
+        // Each frame, before the root widget, with the root window's draw list and the window's rectangle (min,
+        // max): what slots draw lies above the theme's WindowBg and below every widget. For backgrounds.
+        Signal<ImDrawList&, ImVec2, ImVec2>& on_draw_background();
     };
 }

@@ -22,23 +22,11 @@ namespace ironcast {
         backend_->set_window(this);
         rootWidget_->set_window(this);
 
-        // The app's default background, unless one was set on this window before it was created.
-        if (backend_->background() == nullptr && app().background() != nullptr) {
-            set_background(app().background(), app().background_opacity());
-        }
-
         backend_->init();
-        // Uploads the background chosen before the backend existed.
-        backend_->update_background();
 
         // Its own icon if set before it was created, else the app's.
         if (const Image* icon = backend_->icon() != nullptr ? backend_->icon() : app().icon()) {
             set_icon(icon);
-        }
-
-        // Likewise its background painter, made for this window.
-        if (!backend_->has_background_painter() && app().background_painter_factory()) {
-            set_background_painter(app().background_painter_factory()());
         }
 
         // Last, so widgets can create what they need in the backend. Pairs with destroy().
@@ -168,17 +156,6 @@ namespace ironcast {
         rootWidget_->layout().mark_dirty_tree();
     }
 
-    void Window::set_background(const Image* image, float opacity) {
-        IRONCAST_DEBUG_ASSERT(backend_ != nullptr, "Window::set_background called with no backend");
-        IRONCAST_DEBUG_ASSERT(opacity >= 0.0f && opacity <= 1.0f, "background opacity out of [0, 1]", opacity);
-        backend_->set_background(image, opacity);
-    }
-
-    const Image* Window::background() const {
-        IRONCAST_DEBUG_ASSERT(backend_ != nullptr, "Window::background called with no backend");
-        return backend_->background();
-    }
-
     void Window::set_icon(const Image* image) {
         IRONCAST_DEBUG_ASSERT(backend_ != nullptr, "Window::set_icon called with no backend");
         backend_->set_icon(image);
@@ -189,16 +166,15 @@ namespace ironcast {
         return backend_->icon();
     }
 
-    void Window::set_background_painter(BackgroundPainter painter) {
-        IRONCAST_DEBUG_ASSERT(backend_ != nullptr, "Window::set_background_painter called with no backend");
-        backend_->set_background_painter(std::move(painter));
-    }
-
     Signal<Event&>& Window::on_event() {
         return onEvent_;
     }
 
     Signal<>& Window::on_draw() {
         return onDraw_;
+    }
+
+    Signal<ImDrawList&, ImVec2, ImVec2>& Window::on_draw_background() {
+        return onDrawBackground_;
     }
 }

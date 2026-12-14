@@ -127,12 +127,12 @@ Every widget owns a `Style` (`Widget::style()`), holding only the values that we
   frame, after any pending re-theme has dropped it from the atlases (`RemoveFont` stops reading the bytes).
   `Font::inter()`, `jetbrains_mono()`, `noto_sans()` view the TTFs in `fonts/` (OFL), turned into static byte
   arrays by `cmake/embed.cmake`; `IRONCAST_BUNDLE_FONTS=OFF` leaves them out.
-- **Window background image.** `Image` holds RGBA pixels decoded by stb_image (no GL context needed), owned
-  by the app (`Ironcast::add_image` / `remove_image`). `Window::set_background(const Image*)` makes that window's
-  backend upload its own texture on the next frame and draw it stretched into the root window's draw list,
-  above `WindowBg` and below every widget.
-  `Ironcast::set_background(image, opacity)` is the default: `Window::init()` takes it unless the window already
-  has one.
+- **Textures and backgrounds.** `Image` holds RGBA pixels decoded by stb_image (no GL context needed), owned
+  by the app (`Ironcast::add_image` / `remove_image`). `GPUBackend::create_texture(const Image&)` /
+  `destroy_texture()` give an `ImTextureID` in that window's GPU context, on every backend; textures left
+  are freed with the window. `Window::on_draw_background()` draws into the root window's draw list, above
+  `WindowBg` and below every widget. Background images and painters are a plugin in ironcast-extras
+  (`ironcast::background`).
 
 ## New widgets
 

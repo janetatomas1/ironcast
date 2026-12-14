@@ -16,17 +16,13 @@ namespace ironcast {
     class Window;
     class Widget;
 
-    // Draws a window's background each frame into its root draw list: above WindowBg and the background image,
-    // below every widget. Called with the window's rectangle.
-    using BackgroundPainter = fu2::unique_function<void(ImDrawList& list, ImVec2 min, ImVec2 max)>;
-
     class GPUBackend;
     // Makes the backend of a new window; see Ironcast::set_backend_factory().
     using BackendFactory = fu2::unique_function<std::unique_ptr<GPUBackend>(const WindowConfig& config)>;
 
     // The per-window platform and GPU part of a Window: SDL window, GPU and ImGui contexts, theme, fonts,
-    // background and icon. Subclasses implement one graphics API (opengl::Backend, sdlgpu::Backend): its context, the ImGui renderer
-    // backend, the background texture and presenting; the protected helpers do the rest.
+    // textures and icon. Subclasses implement one graphics API (opengl::Backend, sdlgpu::Backend): its context, the ImGui renderer
+    // backend, textures and presenting; the protected helpers do the rest.
     class GPUBackend {
     protected:
         SDL_Window* handle_ = nullptr;
@@ -38,13 +34,6 @@ namespace ironcast {
         // The theme font this window's atlas borrows, to tell when the theme's font changes.
         const Font* font_ = nullptr;
         ImFont* imFont_ = nullptr;
-        // Drawn stretched behind the root widget; the backend uploads its own texture of it.
-        const Image* background_ = nullptr;
-        // 0 = invisible, 1 = opaque; WindowBg shows through the rest.
-        float backgroundOpacity_ = 1.0f;
-        // background_ as uploaded by upload_background(); ImTextureID_Invalid draws no image.
-        ImTextureID backgroundTexture_ = ImTextureID_Invalid;
-        BackgroundPainter backgroundPainter_;
         const Image* icon_ = nullptr;
 
         // Logs message as critical and aborts. For setup failures (window, context, renderer), which have to
@@ -62,14 +51,6 @@ namespace ironcast {
         // the root widget in an ImGui window filling the SDL window, and ends with ImGui::Render(). The
         // subclass then draws ImGui::GetDrawData() and presents.
         void build_frame(Widget *rootWidget);
-        // Replaces this backend's texture of background_ (none when it is nullptr) and returns its id, or
-        // ImTextureID_Invalid for no image. Called with this window's contexts current. The default has no
-        // image support.
-        virtual ImTextureID upload_background();
-
-    private:
-        // The background image and painter, into the root window's draw list.
-        void draw_background();
 
     public:
         GPUBackend(const WindowConfig &config);
@@ -86,15 +67,13 @@ namespace ironcast {
         void set_window(Window *window);
         // Copies the theme into the current ImGui context, scaled; call make_current() first.
         void apply_theme(const Theme &theme);
-        [[nodiscard]] const Image* background() const;
-        // nullptr removes it. The image must stay alive while it is set. A new image is uploaded on the next
-        // dispatch, or by Window::init() if the window has not been created yet.
-        void set_background(const Image* image, float opacity = 1.0f);
-        // Makes the contexts current and uploads background_.
-        void update_background();
-        // nullptr / empty removes it.
-        void set_background_painter(BackgroundPainter painter);
-        [[nodiscard]] bool has_background_painter() const;
+        // A texture of image's pixels in this window's GPU context, for ImGui (ImDrawList::AddImage,
+        // ImGui::Image), or ImTextureID_Invalid on failure. Call with this window's contexts current: inside its
+        // frame (a widget's show(), Window::on_draw()) or after make_current(). Textures still alive when the
+        // window is destroyed are freed with it. The default has no texture support.
+        virtual ImTextureID create_texture(const Image& image);
+        // Frees a texture from create_texture(); ImTextureID_Invalid is ignored. Same context rule.
+        virtual void destroy_texture(ImTextureID texture);
         [[nodiscard]] const Image* icon() const;
         // Applied now if the window exists, else remembered for Window::init(). SDL copies the pixels.
         void set_icon(const Image* image);

@@ -120,7 +120,7 @@ namespace ironcast::opengl {
         // The backends and the context are per window; shut them down while this window's contexts are current.
         make_current();
         // GL objects have to go while their context is current.
-        backgroundImage_.reset();
+        textures_.clear();
         ImGui_ImplOpenGL3_Shutdown();
         destroy_context();
 
@@ -144,24 +144,25 @@ namespace ironcast::opengl {
         SDL_GL_SwapWindow(handle_);
     }
 
-    ImTextureID Backend::upload_background() {
-        backgroundImage_.reset();
-
-        if (background_ == nullptr) {
-            return ImTextureID_Invalid;
-        }
-        backgroundImage_ = globjects::Texture::createDefault(GL_TEXTURE_2D);
-        backgroundImage_->image2D(
+    ImTextureID Backend::create_texture(const Image& image) {
+        auto texture = globjects::Texture::createDefault(GL_TEXTURE_2D);
+        texture->image2D(
             0,
             GL_RGBA8,
-            background_->width(),
-            background_->height(),
+            image.width(),
+            image.height(),
             0,
             GL_RGBA,
             GL_UNSIGNED_BYTE,
-            background_->pixels().data()
+            image.pixels().data()
         );
-        return static_cast<ImTextureID>(backgroundImage_->id());
+        const auto id = static_cast<ImTextureID>(texture->id());
+        textures_.emplace(id, std::move(texture));
+        return id;
+    }
+
+    void Backend::destroy_texture(ImTextureID texture) {
+        textures_.erase(texture);
     }
 
     void Backend::make_current() {

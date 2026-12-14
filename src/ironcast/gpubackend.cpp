@@ -107,7 +107,12 @@ namespace ironcast {
             config_.windowFlags
         );
         ImGui::PopStyleVar();
-        draw_background();
+        {
+            // The root window's own draw list: above its WindowBg, below every widget.
+            const ImVec2 min = ImGui::GetWindowPos();
+            const ImVec2 size = ImGui::GetWindowSize();
+            window_->on_draw_background()(*ImGui::GetWindowDrawList(), min, ImVec2(min.x + size.x, min.y + size.y));
+        }
 
         rootWidget->layout().calculate_layout(config_.width, config_.height);
         rootWidget->render();
@@ -117,31 +122,11 @@ namespace ironcast {
         ImGui::Render();
     }
 
-    ImTextureID GPUBackend::upload_background() {
+    ImTextureID GPUBackend::create_texture(const Image&) {
         return ImTextureID_Invalid;
     }
 
-    void GPUBackend::draw_background() {
-        // The root window's own draw list: above its WindowBg, below every widget.
-        const ImVec2 pos = ImGui::GetWindowPos();
-        const ImVec2 size = ImGui::GetWindowSize();
-        const ImVec2 max(pos.x + size.x, pos.y + size.y);
-
-        if (backgroundTexture_ != ImTextureID_Invalid) {
-            ImGui::GetWindowDrawList()->AddImage(
-                backgroundTexture_,
-                pos,
-                max,
-                ImVec2(0, 0),
-                ImVec2(1, 1),
-                ImGui::GetColorU32(ImVec4(1, 1, 1, backgroundOpacity_))
-            );
-        }
-
-        if (backgroundPainter_) {
-            backgroundPainter_(*ImGui::GetWindowDrawList(), pos, max);
-        }
-    }
+    void GPUBackend::destroy_texture(ImTextureID) {}
 
     void GPUBackend::process_event(const SDL_Event& event) {
         IRONCAST_DEBUG_ASSERT(imguiContext_ != nullptr, "process_event called with no imgui context");
@@ -184,37 +169,6 @@ namespace ironcast {
             font_ = theme.font;
             ImGui::GetIO().FontDefault = imFont_;
         }
-    }
-
-    const Image* GPUBackend::background() const {
-        return background_;
-    }
-
-    void GPUBackend::set_background(const Image* image, float opacity) {
-        // Only a new image needs a new texture; opacity is applied when drawing.
-        const bool changed = image != background_;
-        background_ = image;
-        backgroundOpacity_ = opacity;
-
-        // Before init() there is no context to upload into; Window::init() uploads it.
-        if (changed && handle_ != nullptr) {
-            window_->post([](Window& window) {
-                window.backend()->update_background();
-            });
-        }
-    }
-
-    void GPUBackend::update_background() {
-        make_current();
-        backgroundTexture_ = upload_background();
-    }
-
-    void GPUBackend::set_background_painter(BackgroundPainter painter) {
-        backgroundPainter_ = std::move(painter);
-    }
-
-    bool GPUBackend::has_background_painter() const {
-        return static_cast<bool>(backgroundPainter_);
     }
 
     const Image* GPUBackend::icon() const {

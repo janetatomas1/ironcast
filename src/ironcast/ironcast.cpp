@@ -191,39 +191,9 @@ namespace ironcast {
             "remove_image called with an image not from add_image"
         );
         add_action([this, &image]() {
-            IRONCAST_DEBUG_ASSERT(background_ != &image, "remove_image called with the app's background");
             IRONCAST_DEBUG_ASSERT(icon_ != &image, "remove_image called with the app's icon");
-            // Checked when it runs, after any set_background() queued before it.
-            for (size_t i = 0; i < windowManager_.count(); i++) {
-                IRONCAST_DEBUG_ASSERT(
-                    windowManager_.get_window_at(i)->background() != &image,
-                    "remove_image called with an image a window still uses as its background"
-                );
-            }
             std::erase_if(images_, [&image](const auto& owned) { return owned.get() == &image; });
         });
-    }
-
-    void Ironcast::set_background(const Image* image, float opacity) {
-        IRONCAST_DEBUG_ASSERT(opacity >= 0.0f && opacity <= 1.0f, "background opacity out of [0, 1]", opacity);
-        background_ = image;
-        backgroundOpacity_ = opacity;
-    }
-
-    const Image* Ironcast::background() const {
-        return background_;
-    }
-
-    float Ironcast::background_opacity() const {
-        return backgroundOpacity_;
-    }
-
-    void Ironcast::set_background_painter(std::function<BackgroundPainter()> factory) {
-        backgroundPainterFactory_ = std::move(factory);
-    }
-
-    const std::function<BackgroundPainter()>& Ironcast::background_painter_factory() const {
-        return backgroundPainterFactory_;
     }
 
     void Ironcast::set_backend_factory(BackendFactory factory) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <unordered_set>
 
 #include <SDL3/SDL_gpu.h>
 
@@ -25,11 +26,8 @@ namespace ironcast::sdlgpu {
     class Backend: public GPUBackend {
         BackendConfig gpuConfig_;
         std::shared_ptr<SDL_GPUDevice> device_;
-        // This window's copy of background_.
-        SDL_GPUTexture* backgroundImage_ = nullptr;
-
-    protected:
-        ImTextureID upload_background() override;
+        // From create_texture(); ImGui's id is the texture pointer.
+        std::unordered_set<SDL_GPUTexture*> textures_;
 
     public:
         Backend(const WindowConfig &config = {}, const BackendConfig &gpuConfig = {});
@@ -42,5 +40,7 @@ namespace ironcast::sdlgpu {
         // upload is submitted before this returns. Release it with SDL_ReleaseGPUTexture(), or hand it to a
         // RenderWidget.
         [[nodiscard]] SDL_GPUTexture* upload_texture(const Image& image);
+        ImTextureID create_texture(const Image& image) override;
+        void destroy_texture(ImTextureID texture) override;
     };
 }

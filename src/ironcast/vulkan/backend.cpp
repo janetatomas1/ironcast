@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <format>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 #include <SDL3/SDL_vulkan.h>
@@ -19,6 +20,14 @@ namespace ironcast::vulkan {
     namespace {
         std::weak_ptr<SharedDevice> sharedDevice;
 
+        // A texture from create_texture(): the image, its view and ImGui's descriptor set for it.
+        struct Texture {
+            VkImage image = VK_NULL_HANDLE;
+            VmaAllocation allocation = nullptr;
+            vk::raii::ImageView view = nullptr;
+            VkDescriptorSet set = VK_NULL_HANDLE;
+        };
+
         struct Frame {
             vk::raii::CommandPool commandPool = nullptr;
             vk::raii::CommandBuffer commandBuffer = nullptr;
@@ -28,7 +37,7 @@ namespace ironcast::vulkan {
         };
     }
 
-    // Destroyed in reverse order: the background, frames and views before the swapchain, the swapchain before the surface.
+    // Destroyed in reverse order: the textures, frames and views before the swapchain, the swapchain before the surface.
     struct WindowState {
         vk::raii::SurfaceKHR surface = nullptr;
         vk::raii::SwapchainKHR swapchain = nullptr;
@@ -43,11 +52,8 @@ namespace ironcast::vulkan {
         uint32_t frameIndex = 0;
         // Acquire or present reported that the swapchain no longer matches the surface.
         bool swapchainDirty = false;
-        // background_ as uploaded, and ImGui's descriptor set for it.
-        VkImage backgroundImage = VK_NULL_HANDLE;
-        VmaAllocation backgroundAllocation = nullptr;
-        vk::raii::ImageView backgroundView = nullptr;
-        VkDescriptorSet backgroundSet = VK_NULL_HANDLE;
+        // From create_texture(), by ImGui id (the descriptor set).
+        std::unordered_map<ImTextureID, Texture> textures;
     };
 
     namespace {
@@ -74,16 +80,16 @@ namespace ironcast::vulkan {
         }
 
         // Needs ImGui's Vulkan backend, and the GPU to be done with the image.
-        void release_background(const SharedDevice& shared, WindowState& state) {
-            if (state.backgroundSet != VK_NULL_HANDLE) {
-                ImGui_ImplVulkan_RemoveTexture(state.backgroundSet);
-                state.backgroundSet = VK_NULL_HANDLE;
+        void release_texture(const SharedDevice& shared, Texture& texture) {
+            if (texture.set != VK_NULL_HANDLE) {
+                ImGui_ImplVulkan_RemoveTexture(texture.set);
+                texture.set = VK_NULL_HANDLE;
             }
-            state.backgroundView = nullptr;
-            if (state.backgroundImage != VK_NULL_HANDLE) {
-                vmaDestroyImage(shared.allocator, state.backgroundImage, state.backgroundAllocation);
-                state.backgroundImage = VK_NULL_HANDLE;
-                state.backgroundAllocation = nullptr;
+            texture.view = nullptr;
+            if (texture.image != VK_NULL_HANDLE) {
+                vmaDestroyImage(shared.allocator, texture.image, texture.allocation);
+                texture.image = VK_NULL_HANDLE;
+                texture.allocation = nullptr;
             }
         }
     }
@@ -227,7 +233,7 @@ namespace ironcast::vulkan {
         info.Device = static_cast<VkDevice>(*shared_->device);
         info.QueueFamily = shared_->queueFamily;
         info.Queue = static_cast<VkQueue>(*shared_->queue);
-        // ImGui creates its own pool: the font atlas, the background, and one per RenderWidget.
+        // ImGui creates its own pool: the font atlas, textures from create_texture(), and one per RenderWidget.
         info.DescriptorPoolSize = IMGUI_IMPL_VULKAN_MINIMUM_SAMPLED_IMAGE_POOL_SIZE + 1 + maxRenderWidgets;
         info.MinImageCount = 2;
         info.ImageCount = static_cast<uint32_t>(state_->images.size());
@@ -400,12 +406,15 @@ namespace ironcast::vulkan {
 
         logger().info("window {} '{}' closed", window_->id(), config_.title);
 
-        // Frames in flight may still use the swapchain images, semaphores and the background.
+        // Frames in flight may still use the swapchain images, semaphores and the textures.
         shared_->device.waitIdle();
 
         // The backends and the context are per window; shut them down while this window's context is current.
         make_current();
-        release_background(*shared_, *state_);
+        for (auto& [id, texture] : state_->textures) {
+            release_texture(*shared_, texture);
+        }
+        state_->textures.clear();
         ImGui_ImplVulkan_Shutdown();
         destroy_context();
 
@@ -424,19 +433,13 @@ namespace ironcast::vulkan {
         return *shared_;
     }
 
-    ImTextureID Backend::upload_background() try {
+    ImTextureID Backend::create_texture(const Image& source) try {
         const vk::raii::Device& device = shared_->device;
-        // The GPU may still be drawing the old image. Replacing the background is rare, so wait rather than defer.
-        device.waitIdle();
-        release_background(*shared_, *state_);
+        Texture texture;
 
-        if (background_ == nullptr) {
-            return ImTextureID_Invalid;
-        }
-
-        const auto width = static_cast<uint32_t>(background_->width());
-        const auto height = static_cast<uint32_t>(background_->height());
-        const auto pixels = background_->pixels();
+        const auto width = static_cast<uint32_t>(source.width());
+        const auto height = static_cast<uint32_t>(source.height());
+        const auto pixels = source.pixels();
 
         const VkImageCreateInfo imageInfo = vk::ImageCreateInfo(
             {},
@@ -451,11 +454,11 @@ namespace ironcast::vulkan {
         );
         VmaAllocationCreateInfo imageAllocationInfo{};
         imageAllocationInfo.usage = VMA_MEMORY_USAGE_AUTO;
-        if (vmaCreateImage(shared_->allocator, &imageInfo, &imageAllocationInfo, &state_->backgroundImage, &state_->backgroundAllocation, nullptr) != VK_SUCCESS) {
+        if (vmaCreateImage(shared_->allocator, &imageInfo, &imageAllocationInfo, &texture.image, &texture.allocation, nullptr) != VK_SUCCESS) {
             logger().error("window {}: vmaCreateImage failed", window_->id());
             return ImTextureID_Invalid;
         }
-        const vk::Image image(state_->backgroundImage);
+        const vk::Image image(texture.image);
 
         const VkBufferCreateInfo stagingInfo = vk::BufferCreateInfo({}, pixels.size(), vk::BufferUsageFlagBits::eTransferSrc);
         VmaAllocationCreateInfo stagingAllocationInfo{};
@@ -465,7 +468,7 @@ namespace ironcast::vulkan {
         VmaAllocation stagingAllocation = nullptr;
         if (vmaCreateBuffer(shared_->allocator, &stagingInfo, &stagingAllocationInfo, &staging, &stagingAllocation, nullptr) != VK_SUCCESS) {
             logger().error("window {}: vmaCreateBuffer failed", window_->id());
-            release_background(*shared_, *state_);
+            release_texture(*shared_, texture);
             return ImTextureID_Invalid;
         }
         // Maps, copies and flushes.
@@ -497,7 +500,7 @@ namespace ironcast::vulkan {
         (void)device.waitForFences(*fence, VK_TRUE, noTimeout);
         vmaDestroyBuffer(shared_->allocator, staging, stagingAllocation);
 
-        state_->backgroundView = vk::raii::ImageView(device, vk::ImageViewCreateInfo(
+        texture.view = vk::raii::ImageView(device, vk::ImageViewCreateInfo(
             {},
             image,
             vk::ImageViewType::e2D,
@@ -505,13 +508,28 @@ namespace ironcast::vulkan {
             {},
             {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1}
         ));
-        state_->backgroundSet = ImGui_ImplVulkan_AddTexture(
-            static_cast<VkImageView>(*state_->backgroundView),
+        texture.set = ImGui_ImplVulkan_AddTexture(
+            static_cast<VkImageView>(*texture.view),
             VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
         );
         // ImGui's Vulkan backend takes a VkDescriptorSet as ImTextureID.
-        return static_cast<ImTextureID>(reinterpret_cast<intptr_t>(state_->backgroundSet));
+        const auto id = static_cast<ImTextureID>(reinterpret_cast<intptr_t>(texture.set));
+        state_->textures.emplace(id, std::move(texture));
+        return id;
     } catch (const vk::SystemError& error) {
-        fail(std::format("window {}: background upload failed: {}", window_->id(), error.what()));
+        fail(std::format("window {}: texture upload failed: {}", window_->id(), error.what()));
+    }
+
+    void Backend::destroy_texture(ImTextureID id) try {
+        const auto it = state_->textures.find(id);
+        if (it == state_->textures.end()) {
+            return;
+        }
+        // The GPU may still be drawing it. Destroying textures is rare, so wait rather than defer.
+        shared_->device.waitIdle();
+        release_texture(*shared_, it->second);
+        state_->textures.erase(it);
+    } catch (const vk::SystemError& error) {
+        fail(std::format("window {}: texture release failed: {}", window_->id(), error.what()));
     }
 }

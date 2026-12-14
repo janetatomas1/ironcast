@@ -208,8 +208,7 @@ namespace ironcast::webgpu {
         // The backends and the context are per window; shut them down while this window's context is current.
         make_current();
         ImGui_ImplWGPU_Shutdown();
-        backgroundView_ = nullptr;
-        backgroundImage_ = nullptr;
+        textures_.clear();
         destroy_context();
 
         // Before the window: the surface refers to its native window.
@@ -222,20 +221,18 @@ namespace ironcast::webgpu {
         shared_.reset();
     }
 
-    ImTextureID Backend::upload_background() {
-        // Frames in flight keep the old texture alive until they are done with it.
-        backgroundView_ = nullptr;
-        backgroundImage_ = nullptr;
-
-        if (background_ == nullptr) {
-            return ImTextureID_Invalid;
-        }
-
-        backgroundImage_ = upload_texture(*background_);
-        backgroundView_ = backgroundImage_.CreateView();
-
+    ImTextureID Backend::create_texture(const Image& image) {
+        wgpu::Texture texture = upload_texture(image);
+        wgpu::TextureView view = texture.CreateView();
         // ImGui's WGPU backend takes a WGPUTextureView as ImTextureID.
-        return static_cast<ImTextureID>(reinterpret_cast<intptr_t>(backgroundView_.Get()));
+        const auto id = static_cast<ImTextureID>(reinterpret_cast<intptr_t>(view.Get()));
+        textures_.emplace(id, std::pair(std::move(texture), std::move(view)));
+        return id;
+    }
+
+    void Backend::destroy_texture(ImTextureID texture) {
+        // Frames in flight keep it alive until they are done with it.
+        textures_.erase(texture);
     }
 
     const wgpu::Device& Backend::device() const {

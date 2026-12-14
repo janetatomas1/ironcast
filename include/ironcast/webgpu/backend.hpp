@@ -2,6 +2,8 @@
 
 #include <cstdint>
 #include <memory>
+#include <unordered_map>
+#include <utility>
 
 #include <webgpu/webgpu_cpp.h>
 
@@ -28,16 +30,16 @@ namespace ironcast::webgpu {
         std::shared_ptr<SharedDevice> shared_;
         wgpu::Surface surface_;
         wgpu::SurfaceConfiguration surfaceConfig_;
-        // This window's copy of background_, and the view ImGui draws it through.
-        wgpu::Texture backgroundImage_;
-        wgpu::TextureView backgroundView_;
+        // From create_texture(), by ImGui id (the view's handle), with the texture the view keeps alive.
+        std::unordered_map<ImTextureID, std::pair<wgpu::Texture, wgpu::TextureView>> textures_;
 
     public:
         Backend(const WindowConfig &config = {}, const BackendConfig &gpuConfig = {});
         void init() override;
         void update(Widget *rootWidget) override;
         void destroy() override;
-        ImTextureID upload_background() override;
+        ImTextureID create_texture(const Image& image) override;
+        void destroy_texture(ImTextureID texture) override;
         // Shared by every window this backend type makes. Call it after init().
         [[nodiscard]] const wgpu::Device& device() const;
         // A new RGBA8Unorm texture with TextureBinding usage holding image's pixels. The upload is queued before

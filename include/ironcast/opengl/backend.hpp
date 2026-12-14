@@ -3,6 +3,7 @@
 
 #include <string>
 #include <memory>
+#include <unordered_map>
 
 #include <SDL3/SDL.h>
 #include <globjects/Texture.h>
@@ -34,11 +35,8 @@ namespace ironcast::opengl {
     class Backend: public GPUBackend {
         SDL_GLContext glContext_;
         BackendConfig glConfig_;
-        // This window's copy of background_, in its GL context.
-        std::unique_ptr<globjects::Texture> backgroundImage_;
-
-    protected:
-        ImTextureID upload_background() override;
+        // From create_texture(), by ImGui id, in this window's GL context.
+        std::unordered_map<ImTextureID, std::unique_ptr<globjects::Texture>> textures_;
 
     public:
         Backend(const WindowConfig &config = {}, const BackendConfig &glConfig = {});
@@ -46,5 +44,7 @@ namespace ironcast::opengl {
         void destroy() override;
         void update(Widget *rootWidget) override;
         void make_current() override;
+        ImTextureID create_texture(const Image& image) override;
+        void destroy_texture(ImTextureID texture) override;
     };
 }
