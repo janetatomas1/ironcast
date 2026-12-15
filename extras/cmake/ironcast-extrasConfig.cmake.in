@@ -1,0 +1,23 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(ironcast 0.5)
+
+# The components this build has, and the dependencies of each.
+set(_ironcast_extras_built @IRONCAST_EXTRAS_COMPONENTS@)
+if("implot" IN_LIST _ironcast_extras_built)
+    find_dependency(implot)
+    find_dependency(implot3d)
+endif()
+
+include(${CMAKE_CURRENT_LIST_DIR}/ironcast-extrasTargets.cmake)
+
+# find_package(ironcast-extras COMPONENTS implot): fails for a component this build doesn't have.
+foreach(_component ${ironcast-extras_FIND_COMPONENTS})
+    if(_component IN_LIST _ironcast_extras_built)
+        set(ironcast-extras_${_component}_FOUND TRUE)
+    else()
+        set(ironcast-extras_${_component}_FOUND FALSE)
+    endif()
+endforeach()
+check_required_components(ironcast-extras)
