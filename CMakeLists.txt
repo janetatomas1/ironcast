@@ -303,3 +303,12 @@ if(IRONCAST_UNIT_TESTS OR IRONCAST_GUI_TESTS)
     add_subdirectory(${PROJECT_SOURCE_DIR}/tests)
 endif()
 
+# Add-ons, in extras/: a project of its own (package ironcast-extras) that also builds standalone against an
+# installed ironcast. Last, as its tests use ironcast::testing.
+option(IRONCAST_EXTRAS "Build the add-ons in extras/" ${PROJECT_IS_TOP_LEVEL})
+if(IRONCAST_EXTRAS)
+    option(IRONCAST_EXTRAS_BUILD_EXAMPLES "Build the examples of the extras" ${IRONCAST_BUILD_EXAMPLES})
+    option(IRONCAST_EXTRAS_TESTS "Build the tests of the extras" ${IRONCAST_UNIT_TESTS})
+    add_subdirectory(${PROJECT_SOURCE_DIR}/extras)
+endif()
+

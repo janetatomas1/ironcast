@@ -19,24 +19,24 @@ endif()
 # GUI tests: one executable, one CTest test (and process) per IRONCAST_TEST. Need ironcast built with
 # IRONCAST_TESTING and its OpenGL backend.
 if(TARGET ironcast::testing AND TARGET ironcast::opengl)
-    add_executable(gui_tests main.cpp)
-    target_link_libraries(gui_tests PRIVATE ironcast::testing ironcast::opengl)
+    add_executable(extras_gui_tests main.cpp)
+    target_link_libraries(extras_gui_tests PRIVATE ironcast::testing ironcast::opengl)
     if(TARGET ironcast::inspector)
-        target_sources(gui_tests PRIVATE inspector/inspector_test.cpp)
-        target_link_libraries(gui_tests PRIVATE ironcast::inspector)
+        target_sources(extras_gui_tests PRIVATE inspector/inspector_test.cpp)
+        target_link_libraries(extras_gui_tests PRIVATE ironcast::inspector)
     endif()
     if(TARGET ironcast::background)
-        target_sources(gui_tests PRIVATE background/background_test.cpp)
-        target_link_libraries(gui_tests PRIVATE ironcast::background)
+        target_sources(extras_gui_tests PRIVATE background/background_test.cpp)
+        target_link_libraries(extras_gui_tests PRIVATE ironcast::background)
     endif()
     # Windows has no rpath: copy DLLs (SDL3) next to the executable. Before ironcast_discover_tests, which runs
     # it right after linking.
     if(WIN32)
         add_custom_command(
-            TARGET gui_tests POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:gui_tests> $<TARGET_FILE_DIR:gui_tests>
+            TARGET extras_gui_tests POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:extras_gui_tests> $<TARGET_FILE_DIR:extras_gui_tests>
             COMMAND_EXPAND_LISTS
         )
     endif()
-    ironcast_discover_tests(gui_tests LABELS gui)
+    ironcast_discover_tests(extras_gui_tests LABELS gui)
 endif()

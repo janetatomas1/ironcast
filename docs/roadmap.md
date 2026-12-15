@@ -11,7 +11,7 @@ Before writing a real app with ironcast, in this order:
 
 1. **Inspector: style view and picking** (see [Inspector](#inspector-done)).
 
-The real app is zion (`examples/zion/zion.cpp` in ironcast-extras), a system monitor (CPU, processes, system info, logs). Gaps it
+The real app is zion (`extras/examples/zion/zion.cpp`), a system monitor (CPU, processes, system info, logs). Gaps it
 turns up go here.
 
 ## Disk repair app
@@ -131,7 +131,7 @@ Every widget owns a `Style` (`Widget::style()`), holding only the values that we
   by the app (`Ironcast::add_image` / `remove_image`). `GPUBackend::create_texture(const Image&)` /
   `destroy_texture()` give an `ImTextureID` in that window's GPU context, on every backend; textures left
   are freed with the window. `Window::on_draw_background()` draws into the root window's draw list, above
-  `WindowBg` and below every widget. Background images and painters are a plugin in ironcast-extras
+  `WindowBg` and below every widget. Background images and painters are a plugin in `extras/`
   (`ironcast::background`).
 
 ## New widgets
@@ -279,7 +279,7 @@ Later: skip `update()` for minimized or occluded windows (`SDL_WINDOW_MINIMIZED`
 
 ### Inspector (done)
 
-A devtools-like window per `Window`, toggled with F12 or `Inspector::set_open()`. A plugin in ironcast-extras
+A devtools-like window per `Window`, toggled with F12 or `Inspector::set_open()`. A plugin in `extras/`
 (`ironcast::inspector`): apps that want it call `app.add_plugin<ironcast::inspector::Inspector>()`.
 
 - The widget tree, walked through the Yoga tree, with each widget's demangled type, title and id.
@@ -313,11 +313,11 @@ Optional features an app adds, which hook into the app's and each window's lifec
 living in the core. Not started; the design is open. Build it when one of these needs it.
 
 - **Dev tools.**
-  - **Inspector:** done, `ironcast::inspector` in ironcast-extras.
+  - **Inspector:** done, `ironcast::inspector` in `extras/`.
   - **Overlays:** FPS and frame time, profiler (Tracy), ImGui's demo and metrics windows.
   - **Live theme editing.**
 - **Integrations.**
-  - **ImPlot / ImPlot3D:** done, `ironcast::implot` in ironcast-extras.
+  - **ImPlot / ImPlot3D:** done, `ironcast::implot` in `extras/`.
   - **Datoviz:** GPU device set up before the first window and released after the last one.
   - **Scripting consoles and remote control:** e.g. over a socket.
 - **Testing.**

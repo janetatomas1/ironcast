@@ -1,12 +1,16 @@
 cmake_minimum_required(VERSION 3.28)
-project(ironcast-extras VERSION 0.1.0)
+# Same version as ironcast.
+project(ironcast-extras VERSION 0.5.0)
 
 set(CMAKE_CXX_STANDARD 23)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
-find_package(ironcast 0.5 CONFIG REQUIRED)
+# Already there when built as part of ironcast (IRONCAST_EXTRAS).
+if(NOT TARGET ironcast::ironcast)
+    find_package(ironcast 0.5 CONFIG REQUIRED)
+endif()
 
 # Add-ons are named after the library they wrap: target, namespace and headers all ironcast::<name>.
 set(IRONCAST_EXTRAS_COMPONENTS)
