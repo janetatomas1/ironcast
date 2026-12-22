@@ -1,7 +1,7 @@
 @PACKAGE_INIT@
 
 include(CMakeFindDependencyMacro)
-find_dependency(ironcast 0.5)
+find_dependency(ironcast 0.6)
 
 # The components this build has, and the dependencies of each.
 set(_ironcast_extras_built @IRONCAST_EXTRAS_COMPONENTS@)

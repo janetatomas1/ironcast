@@ -5,6 +5,47 @@ and versions follow [Semantic Versioning](https://semver.org); while the version
 versions may break the API. The version itself is set in `project()` in `CMakeLists.txt` and
 exposed as `IRONCAST_VERSION` in `ironcast/version.hpp`. Plans live in [docs/roadmap.md](docs/roadmap.md).
 
+## [0.6.0] - 2026-12-22
+
+### Added
+
+- `extras/`: add-ons in their own CMake project and Conan package (`ironcast-extras`), built with the core by
+  `IRONCAST_EXTRAS` (ON when ironcast is the top-level project) or standalone against an installed ironcast.
+  Each library has its own option:
+  - `ironcast::implot` (`IRONCAST_EXTRAS_IMPLOT`): the charts, `ChartWidget`, `Chart3DWidget`, `Series`,
+    `Series3D` and `ChartTheme`, in `ironcast/implot/` and namespace `ironcast::implot`.
+  - `ironcast::inspector` (`IRONCAST_EXTRAS_INSPECTOR`): the widget inspector as a plugin,
+    `app.add_plugin<ironcast::inspector::Inspector>()`. F12 or `set_open(window, bool)` opens it in any window.
+  - `ironcast::background` (`IRONCAST_EXTRAS_BACKGROUND`): window backgrounds as a plugin, `Background`, with
+    `set_image()` and `set_painter()`, as the default for every window or for one window.
+- `Window::on_draw_background()`: a signal each frame before the root widget, with the root draw list and the
+  window's rectangle, drawn above the theme's WindowBg and below every widget.
+- `GPUBackend::create_texture(image)` / `destroy_texture()`: a texture in the window's GPU context, for
+  `ImDrawList::AddImage` or `ImGui::Image`, implemented by every backend.
+- `table` example: plain values from vectors (OpenGL).
+- GUI tests for `Selectable`, `ColorEdit`, `ColorPicker`, `Text` and window events.
+
+### Changed
+
+- `Table` shows plain values, one column per `set_column(index, data)`: a `std::span` over strings, floats,
+  doubles or any standard integer type. The table only views the data, which must outlive it; the longest
+  column sets the row count. There is always a header row. Widget cells, `add_cell()`, the column width
+  setters and the header-less constructor are gone.
+- The charts moved from `ironcast::extras` (`ironcast/extras/`) to `ironcast::implot` in `extras/`.
+  `IRONCAST_EXTRAS` now builds `extras/`.
+- The inspector moved to the `ironcast::inspector` plugin: `Window::set_inspector()`, `inspector_open()` and
+  `IRONCAST_INSPECTOR` are gone.
+- Backgrounds moved to the `ironcast::background` plugin: `set_background()` and `set_background_painter()`
+  on `Ironcast` and `Window` are gone.
+- All examples, zion included, are in `examples/`; the ones using `extras/` build when it does.
+  `IRONCAST_BUILD_EXAMPLES` covers them all.
+
+### Fixed
+
+- `Selectable` no longer selects or clears its first item when its window just gets focus, only on a keyboard
+  move.
+- A window created while others are open sets up its ImGui context, not another window's.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added
