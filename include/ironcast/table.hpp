@@ -36,14 +36,13 @@ namespace ironcast {
         };
 
         std::vector<Column> columns_;
-        bool showHeaders_ = true;
         ImGuiTableFlags flags_ = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg;
+
+        void cell(const Data& data, size_t row);
 
     public:
         // One column per header.
         Table(std::vector<std::string> headers, Widget* parent = nullptr);
-        // columns columns and no header row.
-        Table(size_t columns, Widget* parent = nullptr);
 
         // Column index shows data. The span is kept, not the data: after the data reallocates (e.g. a vector
         // grows), set the column again.
