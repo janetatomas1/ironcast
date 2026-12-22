@@ -22,6 +22,7 @@
 #include <ironcast/radiobutton.hpp>
 #include <ironcast/radiogroup.hpp>
 #include <ironcast/slider.hpp>
+#include <ironcast/table.hpp>
 #include <ironcast/text.hpp>
 #include <ironcast/textinput.hpp>
 #include <ironcast/menubar.hpp>
@@ -497,6 +498,58 @@ TEST_F(Measure, MenuBarMeasuresMenusWithTheirStyle) {
         spaced = bar.measure(0.0f, YGMeasureModeUndefined, 0.0f, YGMeasureModeUndefined).x;
     });
     EXPECT_NEAR(spaced - plain, 20.0f, tolerance);
+}
+
+// Tables
+
+namespace {
+    float table_row() {
+        return ImGui::GetTextLineHeight() + ImGui::GetStyle().CellPadding.y * 2.0f;
+    }
+}
+
+TEST_F(Measure, TableIsHeaderPlusOneLinePerRow) {
+    const std::vector<int> numbers = {1, 2, 3};
+    const std::vector<std::string> names = {"a", "b", "c"};
+    Table table({"Number", "Name"}, &root);
+    table.set_column(0, std::span(numbers)).set_column(1, std::span(names));
+
+    frame([] {});
+    EXPECT_NEAR(table.size().y, table_row() * 4.0f, tolerance);
+    EXPECT_NEAR(table.size().x, root.size().x, tolerance);
+}
+
+TEST_F(Measure, TableRowsAreTheLongestColumn) {
+    const std::vector<long long> longer = {1, 2, 3, 4, 5};
+    const std::vector<float> shorter = {1.0f};
+    Table table({"A", "B"}, &root);
+    table.set_column(0, std::span(shorter)).set_column(1, std::span(longer));
+
+    EXPECT_EQ(table.rows(), 5u);
+    frame([] {});
+    EXPECT_NEAR(table.size().y, table_row() * 6.0f, tolerance);
+}
+
+TEST_F(Measure, SettingAColumnRemeasuresTheTable) {
+    const std::vector<unsigned> few = {1};
+    const std::vector<unsigned> many = {1, 2, 3};
+    Table table({"A"}, &root);
+    table.set_column(0, std::span(few));
+
+    frame([] {});
+    EXPECT_NEAR(table.size().y, table_row() * 2.0f, tolerance);
+    table.set_column(0, std::span(many));
+    frame([] {});
+    EXPECT_NEAR(table.size().y, table_row() * 4.0f, tolerance);
+}
+
+TEST_F(Measure, ScrollingTableMeasuresHeaderAndFirstRow) {
+    const std::vector<int> many(200, 0);
+    Table table({"A"}, &root);
+    table.set_column(0, std::span(many)).set_flags(table.flags() | ImGuiTableFlags_ScrollY);
+
+    frame([] {});
+    EXPECT_NEAR(table.size().y, table_row() * 2.0f, tolerance);
 }
 
 // Entries drawn outside Yoga dirty their owner
