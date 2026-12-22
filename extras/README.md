@@ -23,7 +23,7 @@ app.add_plugin<ironcast::inspector::Inspector>();  // F12 in any window
 
 ## zion
 
-`examples/zion`: a Linux system monitor (CPU, processes, system info, logs), the full-app demo (SDL_GPU;
+`examples/zion` (in the repository root): a Linux system monitor (CPU, processes, system info, logs), the full-app demo (SDL_GPU;
 Linux only).
 
 | | |

@@ -11,7 +11,7 @@ Before writing a real app with ironcast, in this order:
 
 1. **Inspector: style view and picking** (see [Inspector](#inspector-done)).
 
-The real app is zion (`extras/examples/zion/zion.cpp`), a system monitor (CPU, processes, system info, logs). Gaps it
+The real app is zion (`examples/zion/zion.cpp`), a system monitor (CPU, processes, system info, logs). Gaps it
 turns up go here.
 
 ## Disk repair app

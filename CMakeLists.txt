@@ -286,9 +286,6 @@ install(
 # Examples and tests only build by default when ironcast is the top-level project, not when an app pulls
 # it in with add_subdirectory().
 option(IRONCAST_BUILD_EXAMPLES "Build the examples" ${PROJECT_IS_TOP_LEVEL})
-if(IRONCAST_BUILD_EXAMPLES)
-    add_subdirectory(${IRONCAST_EXAMPLES_DIR})
-endif()
 
 option(IRONCAST_TESTING "Build ironcast_testing library" ON)
 if(IRONCAST_TESTING)
@@ -307,8 +304,11 @@ endif()
 # installed ironcast. Last, as its tests use ironcast::testing.
 option(IRONCAST_EXTRAS "Build the add-ons in extras/" ${PROJECT_IS_TOP_LEVEL})
 if(IRONCAST_EXTRAS)
-    option(IRONCAST_EXTRAS_BUILD_EXAMPLES "Build the examples of the extras" ${IRONCAST_BUILD_EXAMPLES})
     option(IRONCAST_EXTRAS_TESTS "Build the tests of the extras" ${IRONCAST_UNIT_TESTS})
     add_subdirectory(${PROJECT_SOURCE_DIR}/extras)
 endif()
 
+# Last, as some examples use extras/.
+if(IRONCAST_BUILD_EXAMPLES)
+    add_subdirectory(${IRONCAST_EXAMPLES_DIR})
+endif()

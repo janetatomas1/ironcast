@@ -77,7 +77,7 @@ Examples, in [examples/](examples):
 
 The screenshot at the top is zion, a Linux system monitor built with ironcast, with the widget inspector
 (F12) open: the widget tree, with the selected widget outlined in the app. zion lives in
-[extras/examples/zion](extras/examples/zion).
+[examples/zion](examples/zion).
 
 ## Building
 

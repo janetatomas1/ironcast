@@ -102,11 +102,6 @@ install(
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ironcast-extras
 )
 
-option(IRONCAST_EXTRAS_BUILD_EXAMPLES "Build the examples" ${PROJECT_IS_TOP_LEVEL})
-if(IRONCAST_EXTRAS_BUILD_EXAMPLES)
-    add_subdirectory(examples)
-endif()
-
 option(IRONCAST_EXTRAS_TESTS "Build the tests" ${PROJECT_IS_TOP_LEVEL})
 if(IRONCAST_EXTRAS_TESTS)
     enable_testing()
