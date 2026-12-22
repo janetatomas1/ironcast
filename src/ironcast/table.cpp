@@ -6,8 +6,11 @@
 using namespace ironcast::literals;
 
 namespace ironcast {
-    Table::Table(std::vector<std::string> headers, Widget* parent): Widget("", parent), headers_(std::move(headers)) {
-        IRONCAST_DEBUG_ASSERT(!headers_.empty(), "Table needs at least one column");
+    Table::Table(std::vector<std::string> headers, Widget* parent): Widget("", parent) {
+        IRONCAST_DEBUG_ASSERT(!headers.empty(), "Table needs at least one column");
+        for (auto& header : headers) {
+            columns_.push_back({std::move(header), {}});
+        }
         layout().enable_measure();
         width(100_pcts);
     }
@@ -16,10 +19,39 @@ namespace ironcast {
         IRONCAST_DEBUG_ASSERT(columns > 0, "Table needs at least one column");
         // ImGui still wants a name per column; "##" ones are ids only.
         for (size_t i = 0; i < columns; ++i) {
-            headers_.push_back("##" + std::to_string(i));
+            columns_.push_back({"##" + std::to_string(i), {}});
         }
         layout().enable_measure();
         width(100_pcts);
+    }
+
+    Table& Table::set_column(size_t index, Data data) {
+        IRONCAST_DEBUG_ASSERT(index < columns(), "Table::set_column index out of range", index, columns());
+        columns_[index].data = data;
+        layout().mark_dirty();
+        return *this;
+    }
+
+    size_t Table::columns() const {
+        return columns_.size();
+    }
+
+    size_t Table::rows() const {
+        size_t rows = 0;
+        for (const auto& column : columns_) {
+            rows = std::max(rows, std::visit([](auto data) { return data.size(); }, column.data));
+        }
+        return rows;
+    }
+
+    Table& Table::set_flags(ImGuiTableFlags flags) {
+        flags_ = flags;
+        layout().mark_dirty();
+        return *this;
+    }
+
+    ImGuiTableFlags Table::flags() const {
+        return flags_;
     }
 
     bool Table::show() {
