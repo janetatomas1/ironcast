@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <string>
 
 #include "ironcast/assert.hpp"
@@ -61,6 +62,19 @@ namespace ironcast {
     }
 
     ImVec2 Table::measure(float width, YGMeasureMode widthMode, float height, YGMeasureMode heightMode) {
-        return ImVec2{fit_measure(0.0f, width, widthMode), fit_measure(0.0f, height, heightMode)};
+        // Mirrors ImGui: every row, the header too, is one text line plus CellPadding.y above and below.
+        // Borders are drawn over the row edges and take no space.
+        const float row = ImGui::GetTextLineHeight() + ImGui::GetStyle().CellPadding.y * 2.0f;
+        const float header = showHeaders_ ? row : 0.0f;
+
+        // Sized from its content, a scrolling table would show every row and never scroll; it takes its height
+        // from height() or flex. Without one, it shows the header and the first row.
+        const size_t shown = (flags_ & ImGuiTableFlags_ScrollY) ? std::min<size_t>(rows(), 1) : rows();
+
+        // No column has a width of its own: the table takes the width Yoga gives it.
+        return ImVec2{
+            fit_measure(0.0f, width, widthMode),
+            fit_measure(header + static_cast<float>(shown) * row, height, heightMode)
+        };
     }
 }
