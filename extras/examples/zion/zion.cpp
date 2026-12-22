@@ -14,6 +14,7 @@
 #include <limits>
 #include <memory>
 #include <random>
+#include <span>
 #include <sstream>
 #include <thread>
 #include <unordered_map>
@@ -172,6 +173,28 @@ static std::string read_line(const std::string& path) {
     std::getline(stream, line);
     return line;
 }
+
+// A two-column table of names and text values. The strings live here and the Table views them; set() changes
+// a value in place, so the views stay valid.
+struct InfoTable : public Table {
+    std::vector<std::string> names;
+    std::vector<std::string> values;
+
+    InfoTable(std::string title, Widget* parent): Table({std::move(title), ""}, parent) {}
+
+    // Adds a row and returns its index, for set().
+    std::size_t row(std::string name, std::string value) {
+        names.push_back(std::move(name));
+        values.push_back(std::move(value));
+        // push_back may have reallocated: point the columns at the new storage.
+        set_column(0, std::span<const std::string>(names)).set_column(1, std::span<const std::string>(values));
+        return values.size() - 1;
+    }
+
+    void set(std::size_t row, std::string value) {
+        values[row] = std::move(value);
+    }
+};
 
 // One logical CPU: name, a usage sparkline over the last minute, current usage and frequency.
 struct CoreRow : public Widget {
@@ -336,7 +359,8 @@ struct CPUTab : public Widget {
 
     // Left column: the info table with the load toggle under it.
     Widget side {"", this};
-    Table cpu {2, &side};
+    InfoTable cpu {"CPU", &side};
+    Checkbox burn {"Burn CPU", [this](const bool on) { set_burn(on); }, &side};
     Widget coreList {"", this};
     std::jthread burner;
 
@@ -356,7 +380,7 @@ struct CPUTab : public Widget {
     std::vector<CoreTimes> lastTimes = read_core_times();
     double lastSample = 0;
     const std::string temperaturePath = find_temperature_path();
-    Text* temperature = nullptr;
+    std::size_t temperature = 0;
 
     bool show() override {
         const double time = ImGui::GetTime();
@@ -376,7 +400,7 @@ struct CPUTab : public Widget {
 
             // hwmon reports millidegrees.
             if (auto value = read_line(temperaturePath); !value.empty()) {
-                temperature->set_title(std::format("{:.1f} °C", std::stof(value) / 1000.0f));
+                cpu.set(temperature, std::format("{:.1f} °C", std::stof(value) / 1000.0f));
             }
         }
         return Widget::show();
@@ -396,27 +420,18 @@ struct CPUTab : public Widget {
 
         const auto info = read_cpu_info();
 
-        auto row = [this](const std::string& name, const std::string& value) {
-            cpu.add_cell<Text>(name);
-            cpu.add_cell<Text>(value);
-        };
+        cpu.row("Model", info.model);
+        cpu.row("Vendor", info.vendor);
+        cpu.row("Architecture", info.architecture);
+        cpu.row("Cores", std::to_string(info.cores));
+        cpu.row("Threads", std::to_string(info.threads));
+        cpu.row("Min frequency", std::format("{:.0f} MHz", info.minFrequencyMHz));
+        cpu.row("Max frequency", std::format("{:.0f} MHz", info.maxFrequencyMHz));
+        cpu.row("L1d cache", std::format("{} KB", info.cacheL1d / 1024));
+        cpu.row("L2 cache", std::format("{} KB", info.cacheL2 / 1024));
+        cpu.row("L3 cache", std::format("{} KB", info.cacheL3 / 1024));
 
-        row("Model", info.model);
-        row("Vendor", info.vendor);
-        row("Architecture", info.architecture);
-        row("Cores", std::to_string(info.cores));
-        row("Threads", std::to_string(info.threads));
-        row("Min frequency", std::format("{:.0f} MHz", info.minFrequencyMHz));
-        row("Max frequency", std::format("{:.0f} MHz", info.maxFrequencyMHz));
-        row("L1d cache", std::format("{} KB", info.cacheL1d / 1024));
-        row("L2 cache", std::format("{} KB", info.cacheL2 / 1024));
-        row("L3 cache", std::format("{} KB", info.cacheL3 / 1024));
-
-        cpu.add_cell<Text>("Temperature");
-        temperature = &cpu.add_cell<Text>(temperaturePath.empty() ? "Unsupported vendor" : "n/a");
-
-        cpu.add_cell<Text>("Burn CPU");
-        cpu.add_cell<Checkbox>("", [this](const bool on) { set_burn(on); });
+        temperature = cpu.row("Temperature", temperaturePath.empty() ? "Unsupported vendor" : "n/a");
     }
 };
 
@@ -509,15 +524,15 @@ struct GPUCard : public Widget {
     std::string cardDir; // ".../cardN/"
     std::string device;  // ".../cardN/device/"
     std::string hwmon;   // ".../device/hwmon/hwmonM/", empty if the driver has none
-    Table table {2, this};
+    InfoTable table {"GPU", this};
     Text unsupported {"", this};
-    Text* usage = nullptr;
-    Text* vram = nullptr;
-    Text* gtt = nullptr;
-    Text* coreClock = nullptr;
-    Text* memClock = nullptr;
-    Text* temperature = nullptr;
-    Text* power = nullptr;
+    std::size_t usage = 0;
+    std::size_t vram = 0;
+    std::size_t gtt = 0;
+    std::size_t coreClock = 0;
+    std::size_t memClock = 0;
+    std::size_t temperature = 0;
+    std::size_t power = 0;
 
     GPUCard(const std::filesystem::path& card, Widget* parent): Widget("", parent),
         cardDir(card.string() + "/"),
@@ -546,25 +561,20 @@ struct GPUCard : public Widget {
             break;
         }
 
-        auto row = [this](const std::string& name, const std::string& value) {
-            table.add_cell<Text>(name);
-            return &table.add_cell<Text>(value);
-        };
-
-        row("Card", info.card);
-        row("Vendor", info.vendor);
-        row("Device", info.deviceId);
-        row("Driver", info.driver);
-        row("PCI", info.pciAddress);
-        row("Max core clock", or_na(info.maxCoreClockMHz, std::format("{:.0f} MHz", info.maxCoreClockMHz)));
-        row("Max memory clock", or_na(info.maxMemClockMHz, std::format("{:.0f} MHz", info.maxMemClockMHz)));
-        usage = row("Usage", "n/a");
-        vram = row("VRAM", "n/a");
-        gtt = row("GTT", "n/a");
-        coreClock = row("Core clock", "n/a");
-        memClock = row("Memory clock", "n/a");
-        temperature = row("Temperature", "n/a");
-        power = row("Power", "n/a");
+        table.row("Card", info.card);
+        table.row("Vendor", info.vendor);
+        table.row("Device", info.deviceId);
+        table.row("Driver", info.driver);
+        table.row("PCI", info.pciAddress);
+        table.row("Max core clock", or_na(info.maxCoreClockMHz, std::format("{:.0f} MHz", info.maxCoreClockMHz)));
+        table.row("Max memory clock", or_na(info.maxMemClockMHz, std::format("{:.0f} MHz", info.maxMemClockMHz)));
+        usage = table.row("Usage", "n/a");
+        vram = table.row("VRAM", "n/a");
+        gtt = table.row("GTT", "n/a");
+        coreClock = table.row("Core clock", "n/a");
+        memClock = table.row("Memory clock", "n/a");
+        temperature = table.row("Temperature", "n/a");
+        power = table.row("Power", "n/a");
 
         spdlog::info("gpu info fetched: {} {}", info.card, info.driver);
     }
@@ -579,36 +589,36 @@ struct GPUCard : public Widget {
             return;
         }
         const float busy = read_float(device + "gpu_busy_percent");
-        usage->set_title(or_na(busy, std::format("{:.0f}%", busy)));
+        table.set(usage, or_na(busy, std::format("{:.0f}%", busy)));
 
         if (info.vramTotal > 0) {
-            vram->set_title(std::format("{} / {}", mib(read_size(device + "mem_info_vram_used")), mib(info.vramTotal)));
+            table.set(vram, std::format("{} / {}", mib(read_size(device + "mem_info_vram_used")), mib(info.vramTotal)));
         }
         if (info.gttTotal > 0) {
-            gtt->set_title(std::format("{} / {}", mib(read_size(device + "mem_info_gtt_used")), mib(info.gttTotal)));
+            table.set(gtt, std::format("{} / {}", mib(read_size(device + "mem_info_gtt_used")), mib(info.gttTotal)));
         }
 
         const float core = core_clock().current;
-        coreClock->set_title(or_na(core, std::format("{:.0f} MHz", core)));
+        table.set(coreClock, or_na(core, std::format("{:.0f} MHz", core)));
         const float mem = read_clock(device + "pp_dpm_mclk").current;
-        memClock->set_title(or_na(mem, std::format("{:.0f} MHz", mem)));
+        table.set(memClock, or_na(mem, std::format("{:.0f} MHz", mem)));
 
         if (hwmon.empty()) {
             return;
         }
         // hwmon reports millidegrees and microwatts.
         const float celsius = read_float(hwmon + "temp1_input", 1000.0f);
-        temperature->set_title(or_na(celsius, std::format("{:.1f} °C", celsius)));
+        table.set(temperature, or_na(celsius, std::format("{:.1f} °C", celsius)));
         float watts = read_float(hwmon + "power1_average", 1e6f);
         if (std::isnan(watts)) {
             watts = read_float(hwmon + "power1_input", 1e6f);
         }
-        power->set_title(or_na(watts, std::format("{:.1f} W", watts)));
+        table.set(power, or_na(watts, std::format("{:.1f} W", watts)));
     }
 };
 
 // System memory from /proc/meminfo, refreshed by sample().
-struct RAMTable : public Table {
+struct RAMTable : public InfoTable {
     // /proc/meminfo in bytes, keyed by field name ("MemTotal", ...). Values are in kB there.
     static std::unordered_map<std::string, std::size_t> read_meminfo() {
         std::unordered_map<std::string, std::size_t> fields;
@@ -643,30 +653,24 @@ struct RAMTable : public Table {
         return fields;
     }
 
-    Text* total = nullptr;
-    Text* used = nullptr;
-    Text* available = nullptr;
-    Text* cached = nullptr;
-    Text* swap = nullptr;
+    std::size_t total = 0;
+    std::size_t used = 0;
+    std::size_t available = 0;
+    std::size_t cached = 0;
+    std::size_t swap = 0;
 
-    RAMTable(Widget* parent): Table(2, parent) {
-        auto row = [this](const std::string& name) {
-            add_cell<Text>(name);
-            return &add_cell<Text>("n/a");
-        };
-
-        total = row("Total");
-        used = row("Used");
-        available = row("Available");
-        cached = row("Cached");
-        swap = row("Swap");
+    RAMTable(Widget* parent): InfoTable("Memory", parent) {
+        total = row("Total", "n/a");
+        used = row("Used", "n/a");
+        available = row("Available", "n/a");
+        cached = row("Cached", "n/a");
+        swap = row("Swap", "n/a");
 
         // Three rows per module: slot with size and type, then vendor and part number.
         // Empty slots have a locator but no size.
         auto modules = read_memory_devices();
         if (modules.empty()) {
-            add_cell<Text>("Modules");
-            add_cell<Text>("n/a");
+            row("Modules", "n/a");
         }
         for (int index = 0; modules.contains(std::format("MEMORY_DEVICE_{}_LOCATOR", index)); ++index) {
             auto field = [&](const char* name) -> const std::string& {
@@ -675,13 +679,10 @@ struct RAMTable : public Table {
             if (field("SIZE").empty()) {
                 continue;
             }
-            add_cell<Text>(field("BANK_LOCATOR"));
-            add_cell<Text>(std::format("{} {}-{} {}", gib(std::stoull(field("SIZE"))),
-                                       field("TYPE"), field("SPEED_MTS"), field("FORM_FACTOR")));
-            add_cell<Text>("  Vendor");
-            add_cell<Text>(field("MANUFACTURER"));
-            add_cell<Text>("  Part");
-            add_cell<Text>(field("PART_NUMBER"));
+            row(field("BANK_LOCATOR"), std::format("{} {}-{} {}", gib(std::stoull(field("SIZE"))),
+                                                   field("TYPE"), field("SPEED_MTS"), field("FORM_FACTOR")));
+            row("  Vendor", field("MANUFACTURER"));
+            row("  Part", field("PART_NUMBER"));
         }
 
         sample();
@@ -693,12 +694,12 @@ struct RAMTable : public Table {
         const auto memAvailable = fields["MemAvailable"];
         const auto usedBytes = memTotal - memAvailable;
 
-        total->set_title(gib(memTotal));
-        used->set_title(std::format("{} ({:.0f}%)", gib(usedBytes),
-                                    memTotal > 0 ? 100.0 * static_cast<double>(usedBytes) / static_cast<double>(memTotal) : 0.0));
-        available->set_title(gib(memAvailable));
-        cached->set_title(gib(fields["Cached"]));
-        swap->set_title(std::format("{} / {}", gib(fields["SwapTotal"] - fields["SwapFree"]), gib(fields["SwapTotal"])));
+        set(total, gib(memTotal));
+        set(used, std::format("{} ({:.0f}%)", gib(usedBytes),
+                              memTotal > 0 ? 100.0 * static_cast<double>(usedBytes) / static_cast<double>(memTotal) : 0.0));
+        set(available, gib(memAvailable));
+        set(cached, gib(fields["Cached"]));
+        set(swap, std::format("{} / {}", gib(fields["SwapTotal"] - fields["SwapFree"]), gib(fields["SwapTotal"])));
     }
 };
 
@@ -806,10 +807,10 @@ struct DiskCard : public Widget {
     std::string name;  // "nvme0n1"
     std::string dir;   // "/sys/block/nvme0n1/"
     std::string hwmon;
-    Table table {2, this};
-    Text* readSpeed = nullptr;
-    Text* writeSpeed = nullptr;
-    Text* temperature = nullptr;
+    InfoTable table {"Disk", this};
+    std::size_t readSpeed = 0;
+    std::size_t writeSpeed = 0;
+    std::size_t temperature = 0;
     std::size_t lastRead = 0;
     std::size_t lastWritten = 0;
     double lastTime = NAN;
@@ -818,26 +819,21 @@ struct DiskCard : public Widget {
         name(path.filename()),
         dir("/sys/block/" + name + "/"),
         hwmon(find_hwmon(dir + "device/")) {
-        auto row = [this](const std::string& label, const std::string& value) {
-            table.add_cell<Text>(label);
-            return &table.add_cell<Text>(value);
-        };
-
         const auto transport = read_line(dir + "device/transport");
         const double size = static_cast<double>(GPUCard::read_size(dir + "size")) * 512;
 
-        row("Disk", name);
-        row("Model", trim(read_line(dir + "device/model")));
-        row("Vendor", trim(read_line(dir + "device/vendor")));
-        row("Serial", trim(read_line(dir + "device/serial")));
-        row("Firmware", trim(read_line(dir + "device/firmware_rev")));
-        row("Transport", transport.empty() ? "n/a" : transport);
-        row("Type", read_line(dir + "queue/rotational") == "1" ? "HDD" : "SSD");
-        row("Size", std::format("{:.1f} GB", size / 1e9));
-        row("Removable", read_line(dir + "removable") == "1" ? "yes" : "no");
-        readSpeed = row("Read", "n/a");
-        writeSpeed = row("Write", "n/a");
-        temperature = row("Temperature", "n/a");
+        table.row("Disk", name);
+        table.row("Model", trim(read_line(dir + "device/model")));
+        table.row("Vendor", trim(read_line(dir + "device/vendor")));
+        table.row("Serial", trim(read_line(dir + "device/serial")));
+        table.row("Firmware", trim(read_line(dir + "device/firmware_rev")));
+        table.row("Transport", transport.empty() ? "n/a" : transport);
+        table.row("Type", read_line(dir + "queue/rotational") == "1" ? "HDD" : "SSD");
+        table.row("Size", std::format("{:.1f} GB", size / 1e9));
+        table.row("Removable", read_line(dir + "removable") == "1" ? "yes" : "no");
+        readSpeed = table.row("Read", "n/a");
+        writeSpeed = table.row("Write", "n/a");
+        temperature = table.row("Temperature", "n/a");
 
         spdlog::info("disk info fetched: {}", name);
     }
@@ -847,8 +843,8 @@ struct DiskCard : public Widget {
         const auto [read, written] = read_sectors(dir);
         if (!std::isnan(lastTime) && time > lastTime) {
             const double seconds = time - lastTime;
-            readSpeed->set_title(std::format("{:.1f} MB/s", static_cast<double>(read - lastRead) * 512 / seconds / 1e6));
-            writeSpeed->set_title(std::format("{:.1f} MB/s", static_cast<double>(written - lastWritten) * 512 / seconds / 1e6));
+            table.set(readSpeed, std::format("{:.1f} MB/s", static_cast<double>(read - lastRead) * 512 / seconds / 1e6));
+            table.set(writeSpeed, std::format("{:.1f} MB/s", static_cast<double>(written - lastWritten) * 512 / seconds / 1e6));
         }
         lastRead = read;
         lastWritten = written;
@@ -857,7 +853,7 @@ struct DiskCard : public Widget {
         // hwmon reports millidegrees.
         if (!hwmon.empty()) {
             const float celsius = GPUCard::read_float(hwmon + "temp1_input", 1000.0f);
-            temperature->set_title(GPUCard::or_na(celsius, std::format("{:.1f} °C", celsius)));
+            table.set(temperature, GPUCard::or_na(celsius, std::format("{:.1f} °C", celsius)));
         }
     }
 };
@@ -865,12 +861,11 @@ struct DiskCard : public Widget {
 // Mounted /dev filesystems from /proc/mounts, with usage from statvfs refreshed by sample().
 // The list is read once; mounts made later don't show up.
 struct FilesystemTable : public Table {
-    struct Mount {
-        std::string path;
-        Text* usage = nullptr;
-    };
-
-    std::vector<Mount> mounts;
+    // One entry per row and column; usage is refreshed in place by sample().
+    std::vector<std::string> paths;
+    std::vector<std::string> devices;
+    std::vector<std::string> types;
+    std::vector<std::string> usage;
 
     FilesystemTable(Widget* parent): Table({"Mount", "Device", "Type", "Used"}, parent) {
         std::ifstream stream("/proc/mounts");
@@ -880,24 +875,28 @@ struct FilesystemTable : public Table {
             if (!device.starts_with("/dev/")) {
                 continue;
             }
-            add_cell<Text>(path);
-            add_cell<Text>(std::filesystem::path(device).filename().string());
-            add_cell<Text>(type);
-            mounts.push_back({path, &add_cell<Text>("n/a")});
+            paths.push_back(path);
+            devices.push_back(std::filesystem::path(device).filename().string());
+            types.push_back(type);
+            usage.emplace_back("n/a");
         }
+        set_column(0, std::span<const std::string>(paths));
+        set_column(1, std::span<const std::string>(devices));
+        set_column(2, std::span<const std::string>(types));
+        set_column(3, std::span<const std::string>(usage));
         sample();
     }
 
     void sample() {
-        for (auto& mount : mounts) {
+        for (std::size_t i = 0; i < paths.size(); ++i) {
             struct statvfs stats{};
-            if (statvfs(mount.path.c_str(), &stats) != 0) {
+            if (statvfs(paths[i].c_str(), &stats) != 0) {
                 continue;
             }
             const double total = static_cast<double>(stats.f_blocks) * stats.f_frsize;
             const double used = total - static_cast<double>(stats.f_bfree) * stats.f_frsize;
-            mount.usage->set_title(std::format("{:.1f} / {:.1f} GB ({:.0f}%)", used / 1e9, total / 1e9,
-                                               total > 0 ? 100.0 * used / total : 0.0));
+            usage[i] = std::format("{:.1f} / {:.1f} GB ({:.0f}%)", used / 1e9, total / 1e9,
+                                   total > 0 ? 100.0 * used / total : 0.0);
         }
     }
 };
@@ -1236,13 +1235,13 @@ struct SystemTab : public Widget {
         return value ? value : "n/a";
     }
 
-    Table table {2, this};
+    InfoTable table {"System", this};
     std::string battery = find_battery();
-    Text* uptime = nullptr;
-    Text* load = nullptr;
-    Text* processes = nullptr;
-    Text* batteryLevel = nullptr;
-    Text* batteryPower = nullptr;
+    std::size_t uptime = 0;
+    std::size_t load = 0;
+    std::size_t processes = 0;
+    std::size_t batteryLevel = 0;
+    std::size_t batteryPower = 0;
     double lastSample = 0;
 
     bool show() override {
@@ -1256,52 +1255,47 @@ struct SystemTab : public Widget {
 
     void sample() {
         const auto seconds = static_cast<long>(GPUCard::read_float("/proc/uptime"));
-        uptime->set_title(std::format("{}d {}h {:02}m", seconds / 86400, seconds / 3600 % 24, seconds / 60 % 60));
+        table.set(uptime, std::format("{}d {}h {:02}m", seconds / 86400, seconds / 3600 % 24, seconds / 60 % 60));
 
         // "1.47 1.04 0.93 1/1806 13547": three load averages, then running/total tasks.
         std::ifstream stream("/proc/loadavg");
         float load1 = 0, load5 = 0, load15 = 0;
         std::string tasks;
         stream >> load1 >> load5 >> load15 >> tasks;
-        load->set_title(std::format("{:.2f}  {:.2f}  {:.2f}", load1, load5, load15));
-        processes->set_title(tasks.substr(tasks.find('/') + 1));
+        table.set(load, std::format("{:.2f}  {:.2f}  {:.2f}", load1, load5, load15));
+        table.set(processes, tasks.substr(tasks.find('/') + 1));
 
         if (!battery.empty()) {
-            batteryLevel->set_title(std::format("{}% ({})", read_line(battery + "capacity"), read_line(battery + "status")));
+            table.set(batteryLevel, std::format("{}% ({})", read_line(battery + "capacity"), read_line(battery + "status")));
             // power_now is in microwatts.
             const float watts = GPUCard::read_float(battery + "power_now", 1e6f);
-            batteryPower->set_title(GPUCard::or_na(watts, std::format("{:.1f} W", watts)));
+            table.set(batteryPower, GPUCard::or_na(watts, std::format("{:.1f} W", watts)));
         }
     }
 
     SystemTab(): Widget("System") {
         table.margin(2_pcts).width(100_pcts).max_width(40_pcts);
 
-        auto row = [this](const std::string& name, const std::string& value) {
-            table.add_cell<Text>(name);
-            return &table.add_cell<Text>(value);
-        };
-
         utsname name{};
         uname(&name);
         const std::string dmi = "/sys/class/dmi/id/";
 
-        row("Hostname", name.nodename);
-        row("OS", read_os_name());
-        row("Kernel", name.release);
-        row("Architecture", name.machine);
-        row("Desktop", env_or_na("XDG_CURRENT_DESKTOP"));
-        row("Session", env_or_na("XDG_SESSION_TYPE"));
-        row("Manufacturer", or_na(read_line(dmi + "sys_vendor")));
-        row("Model", or_na(read_line(dmi + "product_name")));
-        row("Board", or_na(read_line(dmi + "board_name")));
-        row("BIOS", std::format("{} ({})", or_na(read_line(dmi + "bios_version")), or_na(read_line(dmi + "bios_date"))));
-        uptime = row("Uptime", "n/a");
-        load = row("Load", "n/a");
-        processes = row("Processes", "n/a");
+        table.row("Hostname", name.nodename);
+        table.row("OS", read_os_name());
+        table.row("Kernel", name.release);
+        table.row("Architecture", name.machine);
+        table.row("Desktop", env_or_na("XDG_CURRENT_DESKTOP"));
+        table.row("Session", env_or_na("XDG_SESSION_TYPE"));
+        table.row("Manufacturer", or_na(read_line(dmi + "sys_vendor")));
+        table.row("Model", or_na(read_line(dmi + "product_name")));
+        table.row("Board", or_na(read_line(dmi + "board_name")));
+        table.row("BIOS", std::format("{} ({})", or_na(read_line(dmi + "bios_version")), or_na(read_line(dmi + "bios_date"))));
+        uptime = table.row("Uptime", "n/a");
+        load = table.row("Load", "n/a");
+        processes = table.row("Processes", "n/a");
         if (!battery.empty()) {
-            batteryLevel = row("Battery", "n/a");
-            batteryPower = row("Battery power", "n/a");
+            batteryLevel = table.row("Battery", "n/a");
+            batteryPower = table.row("Battery power", "n/a");
         }
 
         sample();

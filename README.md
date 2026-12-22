@@ -71,6 +71,7 @@ int main(int argc, char** argv) {
 Examples, in [examples/](examples):
 
 - `hello`: the example above (Vulkan).
+- `table`: a table of plain values, one column per vector (OpenGL).
 
 ### zion
 
