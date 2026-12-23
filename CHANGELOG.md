@@ -9,7 +9,7 @@ exposed as `IRONCAST_VERSION` in `ironcast/version.hpp`. Plans live in [docs/roa
 
 ### Added
 
-- `extras/`: add-ons in their own CMake project and Conan package (`ironcast-extras`), built with the core by
+- `extras/`: add-ons in their own CMake project (`ironcast-extras`), built with the core by
   `IRONCAST_EXTRAS` (ON when ironcast is the top-level project) or standalone against an installed ironcast.
   Each library has its own option:
   - `ironcast::implot` (`IRONCAST_EXTRAS_IMPLOT`): the charts, `ChartWidget`, `Chart3DWidget`, `Series`,
