@@ -10,7 +10,7 @@ namespace ironcast {
 
     void TreeView::set_all_open(Widget& widget, bool open) {
         for (size_t i = 0; i < widget.layout().child_count(); ++i) {
-            Widget* child = widget.layout().child(i)->owner();
+            Widget* child = widget.layout().child(i)->widget();
             IRONCAST_DEBUG_ASSERT(child != nullptr, "TreeView: child Layout has no owner", i);
 
             auto* node = dynamic_cast<TreeNode*>(child);

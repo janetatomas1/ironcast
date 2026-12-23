@@ -52,7 +52,7 @@ namespace ironcast {
         YGNodeRef node_ = nullptr;
         ImVec2 position_ = {0.0f, 0.0f};
         ImVec2 size_ = {0.0f, 0.0f};
-        Widget* owner_ = nullptr;
+        Widget* widget_ = nullptr;
         bool origin_ = false;
 
     public:
@@ -68,11 +68,11 @@ namespace ironcast {
         // The Yoga node, for Yoga calls ironcast doesn't wrap.
         YGNodeRef node();
 
-        // The widget this layout belongs to; set by Widget.
-        void set_owner(Widget* owner);
-        [[nodiscard]] Widget* owner() const;
+        // The widget this layout belongs to (not its parent); set by Widget.
+        void set_widget(Widget* widget);
+        [[nodiscard]] Widget* widget() const;
 
-        // Makes Yoga size this node by calling owner()->measure(). Leaf nodes only.
+        // Makes Yoga size this node by calling widget()->measure(). Leaf nodes only.
         void enable_measure();
         // Invalidates Yoga's cached measurement. No-op on nodes without a measure function, except that an
         // entry drawn outside Yoga also marks its entry owner (Widget::set_entry_owner()).

@@ -88,7 +88,7 @@ namespace ironcast {
 
     void TreeNode::display_children() {
         for (size_t i = 1; i < layout().child_count(); ++i) {
-            Widget* child = layout().child(i)->owner();
+            Widget* child = layout().child(i)->widget();
             IRONCAST_DEBUG_ASSERT(child != nullptr, "TreeNode child Layout has no owner", i);
             child->display(open_ ? YGDisplayFlex : YGDisplayNone);
         }

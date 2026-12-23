@@ -225,7 +225,7 @@ namespace ironcast::inspector {
 
         if (open) {
             for (size_t i = 0; i < layout.child_count(); ++i) {
-                if (Widget* child = layout.child(i)->owner()) {
+                if (Widget* child = layout.child(i)->widget()) {
                     tree(*child, false);
                 }
             }

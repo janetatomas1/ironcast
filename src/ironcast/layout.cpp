@@ -24,12 +24,12 @@ namespace ironcast {
 
             auto layout = static_cast<Layout*>(YGNodeGetContext(node));
             IRONCAST_DEBUG_ASSERT(layout != nullptr, "measured Yoga node has no Layout context");
-            IRONCAST_DEBUG_ASSERT(layout->owner() != nullptr, "measured Layout has no owner");
+            IRONCAST_DEBUG_ASSERT(layout->widget() != nullptr, "measured Layout has no widget");
 
             // Layout runs before anything is drawn, so no ancestor's style is pushed yet. Push
             // them root first, as draw() would have, so the widget measures as it is drawn.
             std::vector<Widget*> chain;
-            for (Widget* widget = layout->owner(); widget != nullptr; widget = widget->parent()) {
+            for (Widget* widget = layout->widget(); widget != nullptr; widget = widget->parent()) {
                 chain.push_back(widget);
             }
 
@@ -37,7 +37,7 @@ namespace ironcast {
                 (*it)->style().push();
             }
 
-            ImVec2 size = layout->owner()->measure(width, widthMode, height, heightMode);
+            ImVec2 size = layout->widget()->measure(width, widthMode, height, heightMode);
 
             for (Widget* widget : chain) {
                 widget->style().pop();
@@ -75,7 +75,7 @@ namespace ironcast {
         : node_(std::exchange(other.node_, nullptr))
         , position_(other.position_)
         , size_(other.size_)
-        , owner_(other.owner_)
+        , widget_(other.widget_)
         , origin_(other.origin_) {
         if (node_ != nullptr) {
             YGNodeSetContext(node_, this);
@@ -93,7 +93,7 @@ namespace ironcast {
             node_ = std::exchange(other.node_, nullptr);
             position_ = other.position_;
             size_ = other.size_;
-            owner_ = other.owner_;
+            widget_ = other.widget_;
             origin_ = other.origin_;
 
             if (node_ != nullptr) {
@@ -109,12 +109,12 @@ namespace ironcast {
         return node_;
     }
 
-    void Layout::set_owner(Widget* owner) {
-        owner_ = owner;
+    void Layout::set_widget(Widget* widget) {
+        widget_ = widget;
     }
 
-    Widget* Layout::owner() const {
-        return owner_;
+    Widget* Layout::widget() const {
+        return widget_;
     }
 
     void Layout::enable_measure() {
@@ -132,8 +132,8 @@ namespace ironcast {
         }
 
         // Entries drawn outside Yoga (menus, table cells) are measured by their owner instead.
-        if (owner_ != nullptr && YGNodeGetParent(node_) == nullptr) {
-            if (Widget* entryOwner = owner_->entry_owner()) {
+        if (widget_ != nullptr && YGNodeGetParent(node_) == nullptr) {
+            if (Widget* entryOwner = widget_->entry_owner()) {
                 entryOwner->layout().mark_dirty();
             }
         }

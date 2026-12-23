@@ -19,7 +19,7 @@ namespace ironcast {
         const bool inserted = registry_.emplace(id_, this).second;
         IRONCAST_DEBUG_ASSERT(inserted, "Widget id collision", id_);
 
-        layout_.set_owner(this);
+        layout_.set_widget(this);
         if (parent != nullptr) {
             parent->layout().add_child(layout());
         }
@@ -37,7 +37,7 @@ namespace ironcast {
         entryOwner_(other.entryOwner_),
         layout_(std::move(other.layout_)),
         style_(std::move(other.style_)) {
-        layout_.set_owner(this);
+        layout_.set_widget(this);
         style_.set_widget(this);
         // The id moves with the widget; the moved-from one no longer owns an entry.
         registry_[id_] = this;
@@ -68,7 +68,7 @@ namespace ironcast {
             drawnMax_ = other.drawnMax_;
             entryOwner_ = other.entryOwner_;
             layout_ = std::move(other.layout_);
-            layout_.set_owner(this);
+            layout_.set_widget(this);
             style_ = std::move(other.style_);
             style_.set_widget(this);
         }
@@ -78,7 +78,7 @@ namespace ironcast {
 
     void Widget::init() {
         for (size_t i = 0; i < layout_.child_count(); ++i) {
-            auto owner = layout_.child(i)->owner();
+            auto owner = layout_.child(i)->widget();
             IRONCAST_DEBUG_ASSERT(owner != nullptr, "Widget::init: child Layout has no owner", i);
             owner->init();
         }
@@ -87,7 +87,7 @@ namespace ironcast {
     void Widget::destroy() {
         // Reverse of init(): later children may depend on earlier ones.
         for (size_t i = layout_.child_count(); i-- > 0;) {
-            auto owner = layout_.child(i)->owner();
+            auto owner = layout_.child(i)->widget();
             IRONCAST_DEBUG_ASSERT(owner != nullptr, "Widget::destroy: child Layout has no owner", i);
             owner->destroy();
         }
@@ -266,7 +266,7 @@ namespace ironcast {
                 continue; // Yoga gave it no box; drawing it would land on a stale position.
             }
 
-            auto owner = child->owner();
+            auto owner = child->widget();
             IRONCAST_DEBUG_ASSERT(owner != nullptr, "Widget::show: child Layout has no owner", i);
             changed |= owner->render();
         }
@@ -290,7 +290,7 @@ namespace ironcast {
 
     Widget* Widget::parent() {
         auto parentLayout = layout_.parent();
-        return parentLayout != nullptr ? parentLayout->owner() : nullptr;
+        return parentLayout != nullptr ? parentLayout->widget() : nullptr;
     }
 
     void Widget::set_parent(Widget* parent) {
