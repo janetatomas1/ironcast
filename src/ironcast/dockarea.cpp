@@ -11,12 +11,8 @@ namespace ironcast {
 
     void DockArea::attach_pane(std::unique_ptr<Pane> pane) {
         post([pane = std::move(pane)](auto& self) mutable {
-            auto& ref = self.adopt(std::move(pane));
-            ref.set_parent(&self);
-            // Panes added before the window starts are initialized with it.
-            if (self.in_window_tree()) {
-                ref.init();
-            }
+            // Initialized now if the window has started, else with it.
+            self.adopt(std::move(pane));
         });
     }
 
@@ -24,7 +20,7 @@ namespace ironcast {
         post([index](auto& self) {
             IRONCAST_DEBUG_ASSERT(index < self.count(), "DockArea::remove_pane index out of range", index, self.count());
             // The pane's window is no longer submitted, so ImGui drops it from its node.
-            self.remove(index);
+            self.remove(self.at(index));
         });
     }
 

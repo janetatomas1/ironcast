@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <utility>
 
 #include <imgui_internal.h>
 
@@ -21,6 +22,7 @@ namespace ironcast {
 
         layout_.set_widget(this);
         if (parent != nullptr) {
+            parent_ = parent;
             parent->layout().add_child(layout());
         }
     }
@@ -34,24 +36,88 @@ namespace ironcast {
         window_(other.window_),
         screenPos_(other.screenPos_),
         drawnMax_(other.drawnMax_),
-        entryOwner_(other.entryOwner_),
+        parent_(std::exchange(other.parent_, nullptr)),
         layout_(std::move(other.layout_)),
-        style_(std::move(other.style_)) {
+        style_(std::move(other.style_)),
+        owned_(std::move(other.owned_)) {
         layout_.set_widget(this);
         style_.set_widget(this);
+        adopt_children();
         // The id moves with the widget; the moved-from one no longer owns an entry.
         registry_[id_] = this;
         other.id_ = 0;
     }
 
     Widget::~Widget() {
+        release_children();
         if (id_ != 0) {
             registry_.erase(id_);
         }
     }
 
+    void Widget::release_children() {
+        // Owned children first: each leaves the Yoga tree while this node still exists.
+        while (!owned_.empty()) {
+            owned_.pop_back();
+        }
+        // A moved-from widget has no Yoga node, and no children.
+        if (id_ == 0) {
+            return;
+        }
+        // The rest are members of other objects: they outlive this widget, detached.
+        for (size_t i = 0; i < layout_.child_count(); ++i) {
+            layout_.child(i)->widget()->parent_ = nullptr;
+        }
+    }
+
+    void Widget::adopt_children() {
+        for (auto& child : owned_) {
+            child->parent_ = this;
+        }
+        if (id_ == 0) {
+            return; // moved from a moved-from widget: no Yoga node
+        }
+        for (size_t i = 0; i < layout_.child_count(); ++i) {
+            layout_.child(i)->widget()->parent_ = this;
+        }
+    }
+
+    size_t Widget::owned_count() const {
+        return owned_.size();
+    }
+
+    void Widget::adopt_widget(std::unique_ptr<Widget> child) {
+        IRONCAST_DEBUG_ASSERT(child != nullptr, "Widget::adopt called with null");
+        Widget& ref = *child;
+        ref.set_parent(this);
+        owned_.push_back(std::move(child));
+        // The window's init() has already passed this tree.
+        if (in_window_tree()) {
+            ref.init();
+        }
+    }
+
+    void Widget::own_widget(std::unique_ptr<Widget> child) {
+        IRONCAST_DEBUG_ASSERT(child != nullptr, "Widget::own called with null");
+        IRONCAST_DEBUG_ASSERT(child->parent_ == nullptr, "Widget::own: the child already has a parent", child->title());
+        child->parent_ = this;
+        owned_.push_back(std::move(child));
+        // This widget draws and measures its own() children.
+        layout_.mark_dirty();
+    }
+
+    void Widget::remove(Widget& child) {
+        auto it = std::ranges::find_if(owned_, [&](const auto& owned) { return owned.get() == &child; });
+        IRONCAST_DEBUG_ASSERT(it != owned_.end(), "Widget::remove: not an owned child", child.title());
+        // destroy() first: it releases GPU resources in the widget's own context.
+        child.destroy();
+        owned_.erase(it);
+        layout_.mark_dirty();
+    }
+
     Widget& Widget::operator=(Widget&& other) noexcept {
         if (this != &other) {
+            release_children();
             // This widget's own actions are dropped; queued ones for other now reach it.
             if (id_ != 0) {
                 registry_.erase(id_);
@@ -66,15 +132,19 @@ namespace ironcast {
             window_ = other.window_;
             screenPos_ = other.screenPos_;
             drawnMax_ = other.drawnMax_;
-            entryOwner_ = other.entryOwner_;
+            parent_ = std::exchange(other.parent_, nullptr);
             layout_ = std::move(other.layout_);
             layout_.set_widget(this);
             style_ = std::move(other.style_);
             style_.set_widget(this);
+            owned_ = std::move(other.owned_);
+            adopt_children();
         }
 
         return *this;
     }
+
+
 
     void Widget::init() {
         for (size_t i = 0; i < layout_.child_count(); ++i) {
@@ -289,15 +359,20 @@ namespace ironcast {
     }
 
     Widget* Widget::parent() {
-        auto parentLayout = layout_.parent();
-        return parentLayout != nullptr ? parentLayout->widget() : nullptr;
+        return parent_;
     }
 
     void Widget::set_parent(Widget* parent) {
         IRONCAST_DEBUG_ASSERT(parent != this, "set_parent: cannot set a Widget as its own parent");
 
-        // The Yoga tree is the only record of parenthood. Only touch it when
-        // the parent actually changes, so re-asserting the same parent
+        IRONCAST_DEBUG_ASSERT(
+            parent == parent_ || parent_ == nullptr
+                || std::ranges::none_of(parent_->owned_, [&](const auto& owned) { return owned.get() == this; }),
+            "set_parent: an owned child can't change parent", title_
+        );
+        parent_ = parent;
+
+        // Only touch Yoga when the parent actually changes, so re-asserting the same parent
         // doesn't silently reorder this child to the end of the children list.
         auto currentParentNode = YGNodeGetParent(layout_.node());
         auto newParentNode = parent != nullptr ? parent->layout().node() : nullptr;
@@ -311,15 +386,6 @@ namespace ironcast {
             // The new tree may belong to a window with a different style.
             layout_.mark_dirty_tree();
         }
-    }
-
-    void Widget::set_entry_owner(Widget& owner) {
-        IRONCAST_DEBUG_ASSERT(&owner != this, "set_entry_owner: a Widget cannot own itself");
-        entryOwner_ = owner.id();
-    }
-
-    Widget* Widget::entry_owner() {
-        return entryOwner_ != 0 ? find(entryOwner_) : nullptr;
     }
 
     bool Widget::in_window_tree() {

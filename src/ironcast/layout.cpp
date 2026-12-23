@@ -131,10 +131,10 @@ namespace ironcast {
             YGNodeMarkDirty(node_);
         }
 
-        // Entries drawn outside Yoga (menus, table cells) are measured by their owner instead.
+        // A widget drawn outside Yoga (Widget::own()) has a parent but no Yoga parent: the parent measures it.
         if (widget_ != nullptr && YGNodeGetParent(node_) == nullptr) {
-            if (Widget* entryOwner = widget_->entry_owner()) {
-                entryOwner->layout().mark_dirty();
+            if (Widget* parent = widget_->parent()) {
+                parent->layout().mark_dirty();
             }
         }
     }

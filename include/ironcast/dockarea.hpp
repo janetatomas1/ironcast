@@ -4,7 +4,6 @@
 
 #include "ironcast/assert.hpp"
 
-#include "ironcast/container.hpp"
 #include "ironcast/pane.hpp"
 
 namespace ironcast {
@@ -13,8 +12,8 @@ namespace ironcast {
     // dock(): split off at that side, or tabbed in the middle. Panes added later join the
     // middle as tabs. The layout isn't saved between runs.
     // This widget has no intrinsic size: give it one (width/height, flex_grow).
-    // Container is protected: panes are added through add_pane(), which parents them to the area.
-    class DockArea : public Widget, protected Container<Pane> {
+    // Panes are owned children, added through add_pane().
+    class DockArea : public Widget {
         ImGuiDockNodeFlags flags_ = ImGuiDockNodeFlags_None;
         bool built_ = false;
 
@@ -24,9 +23,17 @@ namespace ironcast {
         void build();
 
     public:
-        using Container::count;
-        using Container::at;
-        using Container::items;
+        [[nodiscard]] size_t count() const {
+            return owned_count();
+        }
+        Pane& at(size_t index) {
+            IRONCAST_DEBUG_ASSERT(index < count(), "DockArea::at index out of range", index, count());
+            return owned<Pane>()[index];
+        }
+        // The panes, in the order they were added.
+        auto items() {
+            return owned<Pane>();
+        }
 
         DockArea(Widget* parent = nullptr);
 

@@ -74,8 +74,8 @@ namespace ironcast {
 
         // Makes Yoga size this node by calling widget()->measure(). Leaf nodes only.
         void enable_measure();
-        // Invalidates Yoga's cached measurement. No-op on nodes without a measure function, except that an
-        // entry drawn outside Yoga also marks its entry owner (Widget::set_entry_owner()).
+        // Invalidates Yoga's cached measurement. No-op on nodes without a measure function, except that a
+        // widget drawn outside Yoga (Widget::own()) also marks its parent, which measures it.
         void mark_dirty();
         // mark_dirty() on this node and every node below it.
         void mark_dirty_tree();

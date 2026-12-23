@@ -5,6 +5,9 @@
 #include <string>
 #include <concepts>
 #include <unordered_map>
+#include <memory>
+#include <ranges>
+#include <vector>
 
 #include "ironcast/layout.hpp"
 #include "ironcast/style.hpp"
@@ -17,8 +20,11 @@ namespace ironcast {
     // and per-widget state (enabled, tooltip).
     //
     // - Layout: the flexbox setters below forward to layout() and return *this, so they chain.
-    //   Children are added by passing the parent to the constructor or with set_parent(); they
-    //   render in insertion order.
+    //   Children render in Yoga order.
+    // - Children: add<W>() / adopt() make a child the parent owns and lays out; own() makes one it owns
+    //   but draws itself, outside Yoga (menu entries). The parent destroys them; remove() does it early.
+    //   A widget can also be a member of another class with a parent passed to its constructor (or
+    //   set_parent()): the parent lays it out but doesn't own it, and detaches it if it dies first.
     // - Drawing: render() places the widget at its Yoga box and calls draw(), which applies the
     //   style, enabled state and tooltip around show(). Containers use the default show(), which
     //   renders the children; leaves override show() to draw themselves with ImGui and measure()
@@ -38,17 +44,32 @@ namespace ironcast {
         ImVec2 screenPos_{0.0f, 0.0f};
         // Far corner of what render() drew in the current window, in screen space.
         ImVec2 drawnMax_{0.0f, 0.0f};
-        // The widget that measures this one when it is drawn outside the Yoga tree (a menu's bar, a cell's
-        // table); 0 = none. An id, so a destroyed owner is just skipped.
-        uint64_t entryOwner_ = 0;
+        Widget* parent_ = nullptr;
 
         Layout layout_;
         Style style_{this};
+        // Children this widget owns, from add(), adopt() and own(). After layout_, so they are destroyed
+        // while its Yoga node still exists.
+        std::vector<std::unique_ptr<Widget>> owned_;
 
         // Live widgets by id, for post() and find().
         static inline std::unordered_map<uint64_t, Widget*> registry_;
 
+        // Destroys the owned children and detaches the others, for the destructor and move assignment.
+        void release_children();
+        // Points the children's parent_ at this widget, after a move.
+        void adopt_children();
+
     protected:
+        // The owned children as T&, in the order they were added.
+        template <class T = Widget>
+        auto owned() {
+            return owned_ | std::views::transform([](std::unique_ptr<Widget>& child) -> T& {
+                return static_cast<T&>(*child);
+            });
+        }
+        [[nodiscard]] size_t owned_count() const;
+
         // Width of the visible label (text after "##" hidden), 0 when there is none. ImGui context required.
         [[nodiscard]] float label_width() const;
         // Space ImGui puts after a field for its label: ItemInnerSpacing.x + label, or 0 when there is none.
@@ -86,6 +107,42 @@ namespace ironcast {
         Widget& operator=(Widget&& other) noexcept;
 
         virtual ~Widget();
+
+        // Builds a child this widget owns and lays out, appended to its Yoga children. Returns it; the
+        // reference stays valid until remove() or this widget's destruction.
+        template <std::derived_from<Widget> W, class... Args>
+        W& add(Args&&... args) {
+            return adopt(std::make_unique<W>(std::forward<Args>(args)...));
+        }
+        // Takes ownership of child and lays it out. A child added to a tree its window has already
+        // initialized gets init().
+        template <std::derived_from<Widget> W>
+        W& adopt(std::unique_ptr<W> child) {
+            W& ref = *child;
+            adopt_widget(std::move(child));
+            return ref;
+        }
+        // Builds a child this widget owns but doesn't lay out: it draws the child itself, outside the
+        // Yoga tree (menu entries). The child marks this widget dirty when it changes.
+        template <std::derived_from<Widget> W, class... Args>
+        W& own(Args&&... args) {
+            return own(std::make_unique<W>(std::forward<Args>(args)...));
+        }
+        template <std::derived_from<Widget> W>
+        W& own(std::unique_ptr<W> child) {
+            W& ref = *child;
+            own_widget(std::move(child));
+            return ref;
+        }
+        // destroy()s and frees an owned child. Not from inside the child's own draw: post() it.
+        void remove(Widget& child);
+
+    private:
+        void adopt_widget(std::unique_ptr<Widget> child);
+        void own_widget(std::unique_ptr<Widget> child);
+
+    public:
+
         // Default: calls init() on the children in Yoga order, destroy() in reverse order.
         // Overrides call the base version to keep reaching the children.
         virtual void init();
@@ -128,13 +185,11 @@ namespace ironcast {
         virtual bool show();
         Window* window();
         void set_window(Window* window);
+        // The widget that lays this one out, or draws it outside Yoga for an own() child; nullptr for a root.
         Widget* parent();
+        // Moves this widget into parent's Yoga children (nullptr = none). Not for owned children: their
+        // parent is their owner.
         void set_parent(Widget* parent);
-        // For widgets drawn outside the Yoga tree: owner measures them, so it is marked dirty whenever they
-        // are (title, style). Set by the owner when it adds the entry. Unrelated to parent().
-        void set_entry_owner(Widget& owner);
-        // The live entry owner, or nullptr.
-        [[nodiscard]] Widget* entry_owner();
         // Whether this widget's tree is its window's root tree, so the window's init() has reached (or is
         // reaching) it. A widget added to such a tree later needs its own init().
         [[nodiscard]] bool in_window_tree();

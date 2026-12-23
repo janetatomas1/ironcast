@@ -13,10 +13,7 @@ namespace ironcast {
     }
 
     Menu& MenuBar::add_menu(const std::string& title) {
-        auto& menu = add(title);
-        menu.set_entry_owner(*this);
-        layout().mark_dirty();
-        return menu;
+        return own<Menu>(title);
     }
 
     bool MenuBar::show() {
@@ -33,8 +30,6 @@ namespace ironcast {
 
             if (ImGui::BeginMenuBar()) {
                 for (auto& menu : items()) {
-                    // Menus are outside the Yoga tree, so they reach the app through the bar's window.
-                    menu.set_window(window());
                     clicked |= menu.draw();
                 }
 

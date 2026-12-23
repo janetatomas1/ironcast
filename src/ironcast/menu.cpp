@@ -76,19 +76,15 @@ namespace ironcast {
         fu2::unique_function<void()> callback,
         const std::string& shortcut
     ) {
-        auto& item = add<MenuItem>(title, std::move(callback), shortcut);
-        item.set_entry_owner(*this);
-        return item;
+        return own<MenuItem>(title, std::move(callback), shortcut);
     }
 
     Menu& Menu::add_menu(const std::string& title) {
-        auto& menu = add<Menu>(title);
-        menu.set_entry_owner(*this);
-        return menu;
+        return own<Menu>(title);
     }
 
     Menu& Menu::add_separator() {
-        add<MenuSeparator>().set_entry_owner(*this);
+        own<MenuSeparator>();
         return *this;
     }
 
@@ -97,8 +93,6 @@ namespace ironcast {
 
         if (ImGui::BeginMenu(title_id().c_str())) {
             for (auto& entry : items()) {
-                // Entries are outside the Yoga tree, so they reach the app through this menu's window.
-                entry.set_window(window());
                 clicked |= entry.draw();
             }
 

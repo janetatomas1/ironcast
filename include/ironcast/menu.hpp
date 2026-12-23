@@ -5,7 +5,8 @@
 
 #include <function2/function2.hpp>
 
-#include "ironcast/container.hpp"
+#include "ironcast/assert.hpp"
+#include "ironcast/widget.hpp"
 
 namespace ironcast {
     // Entries of a Menu are drawn in ImGui's popup flow, not placed by Yoga:
@@ -50,12 +51,21 @@ namespace ironcast {
     };
 
     // A menu header in a MenuBar, or a submenu in another Menu, opening a list of entries.
-    // Container is protected: entries are added through add_item(), add_menu() and add_separator().
-    class Menu : public Widget, protected Container<Widget> {
+    // Entries are owned children drawn outside Yoga (Widget::own()), added through add_item(), add_menu() and
+    // add_separator().
+    class Menu : public Widget {
     public:
-        using Container::count;
-        using Container::at;
-        using Container::items;
+        [[nodiscard]] size_t count() const {
+            return owned_count();
+        }
+        Widget& at(size_t index) {
+            IRONCAST_DEBUG_ASSERT(index < count(), "Menu::at index out of range", index, count());
+            return owned<Widget>()[index];
+        }
+        // The entries, in the order they were added.
+        auto items() {
+            return owned<Widget>();
+        }
 
         Menu(const std::string& title);
 

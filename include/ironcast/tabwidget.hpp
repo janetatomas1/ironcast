@@ -5,14 +5,14 @@
 
 #include "ironcast/assert.hpp"
 
-#include "ironcast/container.hpp"
+#include "ironcast/widget.hpp"
 
 namespace ironcast {
     // Pages with a tabbar above them, one tab per page. The strip is the first Yoga
     // child, the pages follow; only the selected page is displayed, the others get
     // display(YGDisplayNone), so Yoga gives them no space.
-    // Container is protected: pages are added through add_tab(), which parents them to the widget.
-    class TabWidget : public Widget, protected Container<Widget> {
+    // Pages are owned children, added through add_tab().
+    class TabWidget : public Widget {
         struct TabBar: Widget {
             ImGuiTabBarFlags flags_ = ImGuiTabBarFlags_None;
             bool stretch_ = true;
@@ -41,9 +41,17 @@ namespace ironcast {
         void attach_page(std::unique_ptr<Widget> page);
 
     public:
-        using Container::count;
-        using Container::at;
-        using Container::items;
+        [[nodiscard]] size_t count() const {
+            return owned_count();
+        }
+        Widget& at(size_t index) {
+            IRONCAST_DEBUG_ASSERT(index < count(), "TabWidget::at index out of range", index, count());
+            return owned<Widget>()[index];
+        }
+        // The pages, in the order they were added.
+        auto items() {
+            return owned<Widget>();
+        }
 
         TabWidget(Widget* parent = nullptr);
 

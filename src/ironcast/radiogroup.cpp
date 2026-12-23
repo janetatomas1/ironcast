@@ -14,7 +14,6 @@ namespace ironcast {
 
     RadioGroup::RadioGroup(RadioGroup&& other) noexcept
     : Widget(std::move(other)),
-    Container(std::move(other)),
     selected_(other.selected_) {
         for (auto& option : items()) {
             option.groupValue_ = &selected_;
@@ -25,7 +24,6 @@ namespace ironcast {
         if (this != &other) {
             Widget::operator=(std::move(other));
             selected_ = other.selected_;
-            Container::operator=(std::move(other));
 
             for (auto& option : items()) {
                 option.groupValue_ = &selected_;
@@ -36,22 +34,20 @@ namespace ironcast {
     }
 
     RadioButton& RadioGroup::add_option(const std::string& label) {
-        auto& rb = add(label, &selected_, static_cast<int>(count()), this);
+        auto& rb = add<RadioButton>(label, &selected_, static_cast<int>(count()));
         rb.margin(10);
         return rb;
     }
 
     RadioButton& RadioGroup::add_option(const std::string& label, fu2::unique_function<void()> callback) {
-        auto& rb = add(
-            label, &selected_, static_cast<int>(count()), std::move(callback), this
-        );
+        auto& rb = add<RadioButton>(label, &selected_, static_cast<int>(count()), std::move(callback));
         rb.margin(10);
         return rb;
     }
 
     void RadioGroup::remove_option(size_t index) {
         IRONCAST_DEBUG_ASSERT(index < count(), "RadioGroup::remove_option index out of range", index, count());
-        remove(index);
+        remove(at(index));
 
         int value = 0;
         for (auto& option : items()) {
