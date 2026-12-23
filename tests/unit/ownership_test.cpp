@@ -77,14 +77,3 @@ TEST(Ownership, MemberOutlivingItsParentIsDetached) {
     EXPECT_EQ(member->parent(), nullptr);
     EXPECT_EQ(member->layout().parent(), nullptr);
 }
-
-TEST(Ownership, MovedParentKeepsItsChildren) {
-    Widget parent;
-    auto& owned = parent.add<Widget>();
-    Widget member("", &parent);
-
-    Widget moved(std::move(parent));
-    EXPECT_EQ(owned.parent(), &moved);
-    EXPECT_EQ(member.parent(), &moved);
-    EXPECT_EQ(moved.layout().child_count(), 2u);
-}

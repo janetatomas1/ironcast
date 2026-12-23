@@ -434,32 +434,6 @@ TEST_F(Measure, TreeViewExpandsNestedNodes) {
     EXPECT_FALSE(inner.is_open());
 }
 
-// Moves
-
-TEST_F(Measure, MovedRadioGroupKeepsSelection) {
-    RadioGroup group(&root);
-    group.add_option("A");
-    group.add_option("B");
-
-    RadioGroup moved(std::move(group));
-    moved.at(1).select();
-    EXPECT_EQ(moved.selected(), 1);
-    EXPECT_TRUE(moved.at(1).selected());
-    EXPECT_FALSE(moved.at(0).selected());
-}
-
-TEST_F(Measure, MoveAssignedRadioGroupKeepsSelection) {
-    RadioGroup group(&root);
-    group.add_option("A");
-    group.add_option("B");
-
-    RadioGroup target;
-    target = std::move(group);
-    target.at(0).select();
-    target.set_selected(1);
-    EXPECT_TRUE(target.at(1).selected());
-}
-
 // Re-parenting
 
 TEST_F(Measure, ReparentedContainerRemeasuresItsLeaves) {

@@ -12,27 +12,6 @@ namespace ironcast {
         gap(0.5_pcts);
     }
 
-    RadioGroup::RadioGroup(RadioGroup&& other) noexcept
-    : Widget(std::move(other)),
-    selected_(other.selected_) {
-        for (auto& option : items()) {
-            option.groupValue_ = &selected_;
-        }
-    }
-
-    RadioGroup& RadioGroup::operator=(RadioGroup&& other) noexcept {
-        if (this != &other) {
-            Widget::operator=(std::move(other));
-            selected_ = other.selected_;
-
-            for (auto& option : items()) {
-                option.groupValue_ = &selected_;
-            }
-        }
-
-        return *this;
-    }
-
     RadioButton& RadioGroup::add_option(const std::string& label) {
         auto& rb = add<RadioButton>(label, &selected_, static_cast<int>(count()));
         rb.margin(10);

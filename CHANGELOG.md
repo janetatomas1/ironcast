@@ -26,6 +26,7 @@ exposed as `IRONCAST_VERSION` in `ironcast/version.hpp`. Plans live in [docs/roa
 
 - `Container`: widgets own their children.
 - `Widget::set_entry_owner()` / `entry_owner()`: a menu entry's parent is its menu.
+- Widget moves: widgets are neither copied nor moved (`RadioGroup`'s move operations are gone too).
 
 ## [0.6.0] - 2026-12-22
 

@@ -2,7 +2,6 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
-#include <utility>
 
 #include <imgui_internal.h>
 
@@ -27,32 +26,9 @@ namespace ironcast {
         }
     }
 
-    Widget::Widget(Widget&& other) noexcept :
-        id_(other.id_),
-        title_(std::move(other.title_)),
-        titleID_(std::move(other.titleID_)),
-        tooltip_(std::move(other.tooltip_)),
-        enabled_(other.enabled_),
-        window_(other.window_),
-        screenPos_(other.screenPos_),
-        drawnMax_(other.drawnMax_),
-        parent_(std::exchange(other.parent_, nullptr)),
-        layout_(std::move(other.layout_)),
-        style_(std::move(other.style_)),
-        owned_(std::move(other.owned_)) {
-        layout_.set_widget(this);
-        style_.set_widget(this);
-        adopt_children();
-        // The id moves with the widget; the moved-from one no longer owns an entry.
-        registry_[id_] = this;
-        other.id_ = 0;
-    }
-
     Widget::~Widget() {
         release_children();
-        if (id_ != 0) {
-            registry_.erase(id_);
-        }
+        registry_.erase(id_);
     }
 
     void Widget::release_children() {
@@ -60,25 +36,9 @@ namespace ironcast {
         while (!owned_.empty()) {
             owned_.pop_back();
         }
-        // A moved-from widget has no Yoga node, and no children.
-        if (id_ == 0) {
-            return;
-        }
         // The rest are members of other objects: they outlive this widget, detached.
         for (size_t i = 0; i < layout_.child_count(); ++i) {
             layout_.child(i)->widget()->parent_ = nullptr;
-        }
-    }
-
-    void Widget::adopt_children() {
-        for (auto& child : owned_) {
-            child->parent_ = this;
-        }
-        if (id_ == 0) {
-            return; // moved from a moved-from widget: no Yoga node
-        }
-        for (size_t i = 0; i < layout_.child_count(); ++i) {
-            layout_.child(i)->widget()->parent_ = this;
         }
     }
 
@@ -115,34 +75,6 @@ namespace ironcast {
         layout_.mark_dirty();
     }
 
-    Widget& Widget::operator=(Widget&& other) noexcept {
-        if (this != &other) {
-            release_children();
-            // This widget's own actions are dropped; queued ones for other now reach it.
-            if (id_ != 0) {
-                registry_.erase(id_);
-            }
-            id_ = other.id_;
-            registry_[id_] = this;
-            other.id_ = 0;
-            title_ = std::move(other.title_);
-            titleID_ = std::move(other.titleID_);
-            tooltip_ = std::move(other.tooltip_);
-            enabled_ = other.enabled_;
-            window_ = other.window_;
-            screenPos_ = other.screenPos_;
-            drawnMax_ = other.drawnMax_;
-            parent_ = std::exchange(other.parent_, nullptr);
-            layout_ = std::move(other.layout_);
-            layout_.set_widget(this);
-            style_ = std::move(other.style_);
-            style_.set_widget(this);
-            owned_ = std::move(other.owned_);
-            adopt_children();
-        }
-
-        return *this;
-    }
 
 
 

@@ -30,10 +30,6 @@ namespace ironcast {
 
         RadioGroup(Widget* parent = nullptr);
 
-        // Options hold a pointer to selected_, so moves re-point them at the new group.
-        RadioGroup(RadioGroup&& other) noexcept;
-        RadioGroup& operator=(RadioGroup&& other) noexcept;
-
         // Returned reference stays valid for the RadioGroup's lifetime.
         RadioButton& add_option(const std::string& label);
         RadioButton& add_option(const std::string& label, fu2::unique_function<void()> callback);

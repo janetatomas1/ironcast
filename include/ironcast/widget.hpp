@@ -30,8 +30,7 @@ namespace ironcast {
     //   renders the children; leaves override show() to draw themselves with ImGui and measure()
     //   to give Yoga their natural size.
     // - The title is the ImGui label; text after "##" is hidden, as in ImGui.
-    // - Widgets can be moved but not copied; the id stays the same across moves, so post() and
-    //   find() keep working. UI thread only.
+    // - Widgets are neither copied nor moved: parents and children point at each other. UI thread only.
     class Widget {
         uint64_t id_ = 0;
         std::string title_;
@@ -55,10 +54,8 @@ namespace ironcast {
         // Live widgets by id, for post() and find().
         static inline std::unordered_map<uint64_t, Widget*> registry_;
 
-        // Destroys the owned children and detaches the others, for the destructor and move assignment.
+        // Destroys the owned children and detaches the others.
         void release_children();
-        // Points the children's parent_ at this widget, after a move.
-        void adopt_children();
 
     protected:
         // The owned children as T&, in the order they were added.
@@ -103,8 +100,8 @@ namespace ironcast {
         Widget(const Widget& other) = delete;
         Widget &operator=(const Widget& other) = delete;
 
-        Widget(Widget&& other) noexcept;
-        Widget& operator=(Widget&& other) noexcept;
+        Widget(Widget&& other) = delete;
+        Widget& operator=(Widget&& other) = delete;
 
         virtual ~Widget();
 
@@ -155,8 +152,8 @@ namespace ironcast {
 
         // Runs fn on the next dispatch with this widget, as its own type, if it still exists then;
         // the action is dropped if the widget was destroyed meanwhile. Actions run in call order.
-        // A moved widget keeps its id, so fn gets the moved-to object. Use self in fn, never a
-        // captured this: without this captured, any member access through it doesn't compile.
+        // Use self in fn, never a captured this: without this captured, any member access through it
+        // doesn't compile.
         // delay works as in Ironcast::add_action(): posted from a running action, delay 0 runs in the
         // same dispatch, so re-posting itself every frame needs delay 1.
         template <class Self, std::invocable<Self&> F>
