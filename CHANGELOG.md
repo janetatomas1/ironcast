@@ -5,11 +5,33 @@ and versions follow [Semantic Versioning](https://semver.org); while the version
 versions may break the API. The version itself is set in `project()` in `CMakeLists.txt` and
 exposed as `IRONCAST_VERSION` in `ironcast/version.hpp`. Plans live in [docs/roadmap.md](docs/roadmap.md).
 
+## [Unreleased]
+
+### Added
+
+- `Widget::add<W>(args...)`, `adopt(std::unique_ptr<W>)`, `own<W>(args...)` and `remove(child)`: a widget owns
+  the children it adds. `add` and `adopt` lay them out (and `init()` them when the window has already
+  started); `own` keeps them outside Yoga, drawn by the parent (menu entries). The parent destroys them;
+  `remove()` does it early. Members passed a parent are still only laid out, and detached if the parent dies
+  first.
+
+### Changed
+
+- `Widget::parent()` is stored, not read from the Yoga tree, so widgets drawn outside Yoga have one too.
+- `Layout::owner()` / `set_owner()` are now `widget()` / `set_widget()`: the widget the layout belongs to.
+- `TabWidget`, `DockArea`, `RadioGroup`, `Menu` and `MenuBar` own their items as children; `count()`, `at()`
+  and `items()` stay.
+
+### Removed
+
+- `Container`: widgets own their children.
+- `Widget::set_entry_owner()` / `entry_owner()`: a menu entry's parent is its menu.
+
 ## [0.6.0] - 2026-12-22
 
 ### Added
 
-- `extras/`: add-ons in their own CMake project (`ironcast-extras`), built with the core by
+- `extras/`: add-ons in their own CMake project and Conan package (`ironcast-extras`), built with the core by
   `IRONCAST_EXTRAS` (ON when ironcast is the top-level project) or standalone against an installed ironcast.
   Each library has its own option:
   - `ironcast::implot` (`IRONCAST_EXTRAS_IMPLOT`): the charts, `ChartWidget`, `Chart3DWidget`, `Series`,

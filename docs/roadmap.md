@@ -113,11 +113,10 @@ Every widget owns a `Style` (`Widget::style()`), holding only the values that we
   `Layout`.
 - **Re-parenting.** `set_parent()` marks the whole subtree dirty, since it now inherits a
   different style.
-- **Widgets drawn outside Yoga** (menu entries, table cells) are drawn inside their owner's
-  `draw()`, so they inherit its style. Owners that measure them (`Table`, `MenuBar`) push the
-  entry's own style around it. Each entry has an entry owner (`Widget::set_entry_owner()`, an id,
-  set when it is added): marking the entry dirty (title, style) marks its owner too, through a
-  submenu up to the bar.
+- **Widgets drawn outside Yoga** (menu entries) are drawn inside their parent's `draw()`, so they
+  inherit its style. Parents that measure them (`MenuBar`) push the entry's own style around it.
+  Entries are added with `Widget::own()`: they have a parent but no Yoga parent, so marking one
+  dirty (title, style) marks its parent too, through a submenu up to the bar.
 - **App-wide theme.** `Ironcast::set_theme(Theme)` (`ImGuiStyle`, unscaled)
   is copied into each window's contexts in `opengl::Backend::init()`, then DPI-scaled. Setting it later
   re-themes open windows through an action (between frames) and marks their trees dirty.
