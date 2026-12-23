@@ -37,8 +37,13 @@ namespace ironcast {
 
         // Shows page index and hides the previously selected one.
         void display_page(size_t index);
-        // Queues the page to be parented and appended on the next dispatch.
-        void attach_page(std::unique_ptr<Widget> page);
+        // After add(): hides the page unless it is the first, and widens the strip.
+        void page_added(Widget& page);
+        // Children go through this class's own functions, which keep its state in step.
+        using Widget::add;
+        using Widget::adopt;
+        using Widget::own;
+        using Widget::remove;
 
     public:
         [[nodiscard]] size_t count() const {
@@ -60,18 +65,17 @@ namespace ironcast {
         // stays valid until the page is removed or the TabWidget is destroyed.
         template <WidgetConcept W = Widget, class... Args>
         W& add_tab(Args&&... args) {
-            auto page = std::make_unique<W>(std::forward<Args>(args)...);
-            auto& ref = *page;
-            attach_page(std::move(page));
-            return ref;
+            W& page = Widget::add<W>(std::forward<Args>(args)...);
+            page_added(page);
+            return page;
         }
 
         // Same as above for a page built by the caller; takes ownership of it.
         template <WidgetConcept W>
         W& add_tab(std::unique_ptr<W> page) {
             IRONCAST_DEBUG_ASSERT(page != nullptr, "TabWidget::add_tab called with null");
-            auto& ref = *page;
-            attach_page(std::move(page));
+            W& ref = Widget::adopt(std::move(page));
+            page_added(ref);
             return ref;
         }
 

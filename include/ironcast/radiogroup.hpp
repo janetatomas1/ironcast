@@ -15,6 +15,14 @@ namespace ironcast {
     class RadioGroup : public Widget {
         int selected_ = 0;
 
+        // Sets each option's value to its index, once the queued adds and removes have happened.
+        void renumber();
+        // Children go through this class's own functions, which keep its state in step.
+        using Widget::add;
+        using Widget::adopt;
+        using Widget::own;
+        using Widget::remove;
+
     public:
         [[nodiscard]] size_t count() const {
             return owned_count();
@@ -30,12 +38,13 @@ namespace ironcast {
 
         RadioGroup(Widget* parent = nullptr);
 
-        // Returned reference stays valid for the RadioGroup's lifetime.
+        // The option joins the group on the next dispatch (count() doesn't include it until then). The
+        // returned reference stays valid until the option is removed or the group is destroyed.
         RadioButton& add_option(const std::string& label);
         RadioButton& add_option(const std::string& label, fu2::unique_function<void()> callback);
-        // Removes and destroys the option at index; later options move down by one, so values stay equal to
-        // indices. The same option stays selected; if it was the removed one, the first option is. Not from
-        // inside a draw.
+        // Removes and destroys the option at index on the next dispatch, the index resolved then; later options
+        // move down by one, so values stay equal to indices. The same option stays selected; if it was the
+        // removed one, the first option is.
         void remove_option(size_t index);
 
         // Index of the selected option. set_selected() doesn't call the option's callback.

@@ -17,8 +17,11 @@ namespace ironcast {
         ImGuiDockNodeFlags flags_ = ImGuiDockNodeFlags_None;
         bool built_ = false;
 
-        // Queues the pane to be parented and appended on the next dispatch.
-        void attach_pane(std::unique_ptr<Pane> pane);
+        // Children go through this class's own functions, which keep its state in step.
+        using Widget::add;
+        using Widget::adopt;
+        using Widget::own;
+        using Widget::remove;
         // Lays out the starting dock nodes and docks the panes into them.
         void build();
 
@@ -42,19 +45,14 @@ namespace ironcast {
         // or the area is destroyed.
         template <std::derived_from<Pane> P = Pane, class... Args>
         P& add_pane(Args&&... args) {
-            auto pane = std::make_unique<P>(std::forward<Args>(args)...);
-            auto& ref = *pane;
-            attach_pane(std::move(pane));
-            return ref;
+            return Widget::add<P>(std::forward<Args>(args)...);
         }
 
         // Same as above for a pane built by the caller; takes ownership of it.
         template <std::derived_from<Pane> P>
         P& add_pane(std::unique_ptr<P> pane) {
             IRONCAST_DEBUG_ASSERT(pane != nullptr, "DockArea::add_pane called with null");
-            auto& ref = *pane;
-            attach_pane(std::move(pane));
-            return ref;
+            return Widget::adopt(std::move(pane));
         }
 
         // Removes and destroys the pane at index on the next dispatch. The index is resolved

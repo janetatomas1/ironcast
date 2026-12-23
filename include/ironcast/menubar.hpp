@@ -8,6 +8,12 @@ namespace ironcast {
     // default, frame height); the menus themselves are drawn in ImGui's menu bar flow.
     // Menus are owned children drawn outside Yoga (Widget::own()), added through add_menu().
     class MenuBar : public Widget {
+        // Children go through this class's own functions, which keep its state in step.
+        using Widget::add;
+        using Widget::adopt;
+        using Widget::own;
+        using Widget::remove;
+
     public:
         [[nodiscard]] size_t count() const {
             return owned_count();

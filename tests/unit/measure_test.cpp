@@ -20,12 +20,10 @@
 #include <ironcast/progressbar.hpp>
 #include <ironcast/separator.hpp>
 #include <ironcast/radiobutton.hpp>
-#include <ironcast/radiogroup.hpp>
 #include <ironcast/slider.hpp>
 #include <ironcast/table.hpp>
 #include <ironcast/text.hpp>
 #include <ironcast/textinput.hpp>
-#include <ironcast/menubar.hpp>
 #include <ironcast/nullbackend.hpp>
 #include <ironcast/window.hpp>
 #include <ironcast/treenode.hpp>
@@ -457,23 +455,6 @@ TEST_F(Measure, ReparentedContainerRemeasuresItsLeaves) {
     EXPECT_NEAR(button.size().x, reference.size().x, tolerance);
 }
 
-// Entries drawn outside Yoga are measured with their own style
-
-TEST_F(Measure, MenuBarMeasuresMenusWithTheirStyle) {
-    MenuBar bar(&root);
-    auto& menu = bar.add_menu("File");
-
-    float plain = 0.0f;
-    float spaced = 0.0f;
-    frame([&] {
-        plain = bar.measure(0.0f, YGMeasureModeUndefined, 0.0f, YGMeasureModeUndefined).x;
-        const ImVec2 spacing = ImGui::GetStyle().ItemSpacing;
-        menu.set_item_spacing(ImVec2{spacing.x + 10.0f, spacing.y});
-        spaced = bar.measure(0.0f, YGMeasureModeUndefined, 0.0f, YGMeasureModeUndefined).x;
-    });
-    EXPECT_NEAR(spaced - plain, 20.0f, tolerance);
-}
-
 // Tables
 
 namespace {
@@ -524,51 +505,6 @@ TEST_F(Measure, ScrollingTableMeasuresHeaderAndFirstRow) {
 
     frame([] {});
     EXPECT_NEAR(table.size().y, table_row() * 2.0f, tolerance);
-}
-
-// Entries drawn outside Yoga dirty their owner
-
-TEST_F(Measure, RenamingAMenuRemeasuresTheBar) {
-    MenuBar bar(&root);
-    bar.align_self(YGAlignFlexStart).width(auto_());
-    auto& menu = bar.add_menu("File");
-
-    frame([] {});
-    const float before = bar.size().x;
-    menu.set_title("File and more");
-    frame([] {});
-    EXPECT_GT(bar.size().x, before + 1.0f);
-}
-
-TEST_F(Measure, RemovingAnOptionKeepsTheSelectedOne) {
-    RadioGroup group(&root);
-    group.add_option("A");
-    group.add_option("B");
-    group.add_option("C");
-    group.set_selected(2);
-
-    group.remove_option(0);
-    EXPECT_EQ(group.count(), 2u);
-    EXPECT_EQ(group.selected(), 1);
-    EXPECT_TRUE(group.at(1).selected());
-
-    // Values follow the new indices.
-    group.at(0).select();
-    EXPECT_EQ(group.selected(), 0);
-    EXPECT_FALSE(group.at(1).selected());
-}
-
-TEST_F(Measure, RemovingTheSelectedOptionSelectsTheFirst) {
-    RadioGroup group(&root);
-    group.add_option("A");
-    group.add_option("B");
-    group.add_option("C");
-    group.set_selected(1);
-
-    group.remove_option(1);
-    EXPECT_EQ(group.selected(), 0);
-    EXPECT_TRUE(group.at(0).selected());
-    EXPECT_FALSE(group.at(1).selected());
 }
 
 // Lifecycle

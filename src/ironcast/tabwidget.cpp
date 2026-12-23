@@ -115,13 +115,16 @@ namespace ironcast {
         items()[tabBar.selected_].display(YGDisplayFlex);
     }
 
-    void TabWidget::attach_page(std::unique_ptr<Widget> page) {
-        post([page = std::move(page)](auto& self) mutable {
-            // Initialized now if the window has started, else with it.
-            auto& ref = self.adopt(std::move(page));
+    void TabWidget::page_added(Widget& page) {
+        // Posted after add()'s own action, so it runs once the page is a child.
+        post([id = page.id()](auto& self) {
+            Widget* added = find(id);
+            if (added == nullptr) {
+                return;
+            }
             // The first page starts selected; later ones stay hidden until chosen.
             if (self.count() > 1) {
-                ref.display(YGDisplayNone);
+                added->display(YGDisplayNone);
             }
             // A new tab widens the strip.
             self.tabBar.layout().mark_dirty();
@@ -134,7 +137,7 @@ namespace ironcast {
 
             size_t& selected = self.tabBar.selected_;
             const bool wasSelected = index == selected;
-            self.remove(self.at(index));
+            self.remove_now(self.at(index));
 
             // Keep the same page selected; if it was the removed one, its successor (or the new
             // last page) takes over and has to be shown.

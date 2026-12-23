@@ -46,7 +46,7 @@ namespace ironcast {
         return owned_.size();
     }
 
-    void Widget::adopt_widget(std::unique_ptr<Widget> child) {
+    Widget& Widget::adopt_now(std::unique_ptr<Widget> child) {
         IRONCAST_DEBUG_ASSERT(child != nullptr, "Widget::adopt called with null");
         Widget& ref = *child;
         ref.set_parent(this);
@@ -55,18 +55,43 @@ namespace ironcast {
         if (in_window_tree()) {
             ref.init();
         }
+        return ref;
     }
 
-    void Widget::own_widget(std::unique_ptr<Widget> child) {
+    Widget& Widget::own_now(std::unique_ptr<Widget> child) {
         IRONCAST_DEBUG_ASSERT(child != nullptr, "Widget::own called with null");
         IRONCAST_DEBUG_ASSERT(child->parent_ == nullptr, "Widget::own: the child already has a parent", child->title());
-        child->parent_ = this;
+        Widget& ref = *child;
+        ref.parent_ = this;
         owned_.push_back(std::move(child));
         // This widget draws and measures its own() children.
         layout_.mark_dirty();
+        return ref;
+    }
+
+    void Widget::adopt_later(std::unique_ptr<Widget> child) {
+        IRONCAST_DEBUG_ASSERT(child != nullptr, "Widget::adopt called with null");
+        post([child = std::move(child)](Widget& self) mutable {
+            self.adopt_now(std::move(child));
+        });
+    }
+
+    void Widget::own_later(std::unique_ptr<Widget> child) {
+        IRONCAST_DEBUG_ASSERT(child != nullptr, "Widget::own called with null");
+        post([child = std::move(child)](Widget& self) mutable {
+            self.own_now(std::move(child));
+        });
     }
 
     void Widget::remove(Widget& child) {
+        post([id = child.id()](Widget& self) {
+            if (Widget* found = find(id)) {
+                self.remove_now(*found);
+            }
+        });
+    }
+
+    void Widget::remove_now(Widget& child) {
         auto it = std::ranges::find_if(owned_, [&](const auto& owned) { return owned.get() == &child; });
         IRONCAST_DEBUG_ASSERT(it != owned_.end(), "Widget::remove: not an owned child", child.title());
         // destroy() first: it releases GPU resources in the widget's own context.

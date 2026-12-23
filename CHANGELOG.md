@@ -12,15 +12,18 @@ exposed as `IRONCAST_VERSION` in `ironcast/version.hpp`. Plans live in [docs/roa
 - `Widget::add<W>(args...)`, `adopt(std::unique_ptr<W>)`, `own<W>(args...)` and `remove(child)`: a widget owns
   the children it adds. `add` and `adopt` lay them out (and `init()` them when the window has already
   started); `own` keeps them outside Yoga, drawn by the parent (menu entries). The parent destroys them;
-  `remove()` does it early. Members passed a parent are still only laid out, and detached if the parent dies
-  first.
+  `remove()` does it early. All four take effect on the next dispatch (the reference is returned at once), so
+  they are safe from anywhere, even a child's callback. Members passed a parent are still only laid out, and
+  detached if the parent dies first.
 
 ### Changed
 
 - `Widget::parent()` is stored, not read from the Yoga tree, so widgets drawn outside Yoga have one too.
 - `Layout::owner()` / `set_owner()` are now `widget()` / `set_widget()`: the widget the layout belongs to.
 - `TabWidget`, `DockArea`, `RadioGroup`, `Menu` and `MenuBar` own their items as children; `count()`, `at()`
-  and `items()` stay.
+  and `items()` stay. Their items go through their own functions (`add_tab()`, `add_option()`, ...), which use
+  `Widget::add`; the generic `add`/`adopt`/`own`/`remove` are hidden on them.
+- `RadioGroup::add_option()` and `remove_option()` take effect on the next dispatch, like the tab and pane ones.
 
 ### Removed
 

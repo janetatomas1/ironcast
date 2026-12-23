@@ -9,6 +9,7 @@ add_executable(gui_tests
     dropdown_test.cpp
     input_test.cpp
     layout_test.cpp
+    ownership_test.cpp
     radio_test.cpp
     selectable_test.cpp
     slider_test.cpp

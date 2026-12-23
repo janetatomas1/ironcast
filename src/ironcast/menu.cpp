@@ -76,15 +76,15 @@ namespace ironcast {
         fu2::unique_function<void()> callback,
         const std::string& shortcut
     ) {
-        return own<MenuItem>(title, std::move(callback), shortcut);
+        return Widget::own<MenuItem>(title, std::move(callback), shortcut);
     }
 
     Menu& Menu::add_menu(const std::string& title) {
-        return own<Menu>(title);
+        return Widget::own<Menu>(title);
     }
 
     Menu& Menu::add_separator() {
-        own<MenuSeparator>();
+        Widget::own<MenuSeparator>();
         return *this;
     }
 

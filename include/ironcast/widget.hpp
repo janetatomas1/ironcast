@@ -23,6 +23,7 @@ namespace ironcast {
     //   Children render in Yoga order.
     // - Children: add<W>() / adopt() make a child the parent owns and lays out; own() makes one it owns
     //   but draws itself, outside Yoga (menu entries). The parent destroys them; remove() does it early.
+    //   All four take effect on the next dispatch, so they are safe from anywhere, even a child's callback.
     //   A widget can also be a member of another class with a parent passed to its constructor (or
     //   set_parent()): the parent lays it out but doesn't own it, and detaches it if it dies first.
     // - Drawing: render() places the widget at its Yoga box and calls draw(), which applies the
@@ -56,6 +57,9 @@ namespace ironcast {
 
         // Destroys the owned children and detaches the others.
         void release_children();
+        // Queue adopt_now() / own_now() for the next dispatch.
+        void adopt_later(std::unique_ptr<Widget> child);
+        void own_later(std::unique_ptr<Widget> child);
 
     protected:
         // The owned children as T&, in the order they were added.
@@ -66,6 +70,10 @@ namespace ironcast {
             });
         }
         [[nodiscard]] size_t owned_count() const;
+        // adopt(), own() and remove() taking effect now, for subclasses inside their own posted actions.
+        Widget& adopt_now(std::unique_ptr<Widget> child);
+        Widget& own_now(std::unique_ptr<Widget> child);
+        void remove_now(Widget& child);
 
         // Width of the visible label (text after "##" hidden), 0 when there is none. ImGui context required.
         [[nodiscard]] float label_width() const;
@@ -105,22 +113,23 @@ namespace ironcast {
 
         virtual ~Widget();
 
-        // Builds a child this widget owns and lays out, appended to its Yoga children. Returns it; the
-        // reference stays valid until remove() or this widget's destruction.
+        // Builds a child this widget owns and lays out, appended to its Yoga children on the next dispatch.
+        // Returns it now; the reference stays valid until remove() or this widget's destruction.
         template <std::derived_from<Widget> W, class... Args>
         W& add(Args&&... args) {
             return adopt(std::make_unique<W>(std::forward<Args>(args)...));
         }
-        // Takes ownership of child and lays it out. A child added to a tree its window has already
-        // initialized gets init().
+        // Takes ownership of child and lays it out on the next dispatch. A child added to a tree its window
+        // has already initialized gets init() then.
         template <std::derived_from<Widget> W>
         W& adopt(std::unique_ptr<W> child) {
             W& ref = *child;
-            adopt_widget(std::move(child));
+            adopt_later(std::move(child));
             return ref;
         }
         // Builds a child this widget owns but doesn't lay out: it draws the child itself, outside the
-        // Yoga tree (menu entries). The child marks this widget dirty when it changes.
+        // Yoga tree (menu entries). Owned from the next dispatch; the child marks this widget dirty when it
+        // changes.
         template <std::derived_from<Widget> W, class... Args>
         W& own(Args&&... args) {
             return own(std::make_unique<W>(std::forward<Args>(args)...));
@@ -128,17 +137,11 @@ namespace ironcast {
         template <std::derived_from<Widget> W>
         W& own(std::unique_ptr<W> child) {
             W& ref = *child;
-            own_widget(std::move(child));
+            own_later(std::move(child));
             return ref;
         }
-        // destroy()s and frees an owned child. Not from inside the child's own draw: post() it.
+        // destroy()s and frees an owned child on the next dispatch; nothing if it is gone by then.
         void remove(Widget& child);
-
-    private:
-        void adopt_widget(std::unique_ptr<Widget> child);
-        void own_widget(std::unique_ptr<Widget> child);
-
-    public:
 
         // Default: calls init() on the children in Yoga order, destroy() in reverse order.
         // Overrides call the base version to keep reaching the children.

@@ -54,6 +54,12 @@ namespace ironcast {
     // Entries are owned children drawn outside Yoga (Widget::own()), added through add_item(), add_menu() and
     // add_separator().
     class Menu : public Widget {
+        // Children go through this class's own functions, which keep its state in step.
+        using Widget::add;
+        using Widget::adopt;
+        using Widget::own;
+        using Widget::remove;
+
     public:
         [[nodiscard]] size_t count() const {
             return owned_count();

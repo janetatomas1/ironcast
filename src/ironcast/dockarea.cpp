@@ -9,18 +9,11 @@
 namespace ironcast {
     DockArea::DockArea(Widget* parent): Widget("", parent) {}
 
-    void DockArea::attach_pane(std::unique_ptr<Pane> pane) {
-        post([pane = std::move(pane)](auto& self) mutable {
-            // Initialized now if the window has started, else with it.
-            self.adopt(std::move(pane));
-        });
-    }
-
     void DockArea::remove_pane(size_t index) {
         post([index](auto& self) {
             IRONCAST_DEBUG_ASSERT(index < self.count(), "DockArea::remove_pane index out of range", index, self.count());
             // The pane's window is no longer submitted, so ImGui drops it from its node.
-            self.remove(self.at(index));
+            self.remove_now(self.at(index));
         });
     }
 

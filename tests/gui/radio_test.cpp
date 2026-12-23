@@ -96,16 +96,18 @@ IRONCAST_TEST_CO(Radios, "radio", "remove_option") {
     auto& s = scene();
     s.group.set_selected(2);
     s.group.remove_option(0);
+    co_await frames(1);
     CHECK_EQ(s.group.count(), size_t{2});
     CHECK_EQ(s.group.selected(), 1);
     CHECK(s.group.at(1).selected());
 
     s.group.remove_option(1);
+    co_await frames(1);
     CHECK_EQ(s.group.selected(), 0);
     co_await frames(2);
 
     s.group.add_option("Huge", [&s] { s.picks.emplace_back("Huge"); });
-    co_await frames(    2);
+    co_await frames(2);
     co_await click(s.group.at(1));
     CHECK_EQ(s.group.selected(), 1);
     CHECK(s.picks == (std::vector<std::string>{"Huge"}));

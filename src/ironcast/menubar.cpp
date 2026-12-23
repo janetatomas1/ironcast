@@ -13,7 +13,7 @@ namespace ironcast {
     }
 
     Menu& MenuBar::add_menu(const std::string& title) {
-        return own<Menu>(title);
+        return Widget::own<Menu>(title);
     }
 
     bool MenuBar::show() {

@@ -9,7 +9,6 @@ set(
     color_test
     actionmanager_test
     pluginmanager_test
-    ownership_test
 )
 
 foreach(test ${IRONCAST_TESTS})
