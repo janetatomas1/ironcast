@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <string>
 
+#include <fmt/compile.h>
+
 #include "ironcast/assert.hpp"
 #include "ironcast/table.hpp"
 
@@ -16,8 +18,9 @@ namespace ironcast {
                 const std::string& text = column[row];
                 ImGui::TextUnformatted(text.data(), text.data() + text.size());
             } else {
+                // Shortest round-trip text, as std::to_chars, on every standard library.
                 char buffer[32];
-                const auto end = std::to_chars(buffer, buffer + sizeof(buffer), column[row]).ptr;
+                const auto end = fmt::format_to_n(buffer, sizeof(buffer), FMT_COMPILE("{}"), column[row]).out;
                 // Numbers right-aligned, so the digits line up.
                 const float offset = ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(buffer, end).x;
                 ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, offset));

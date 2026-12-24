@@ -3,6 +3,10 @@ cmake_minimum_required(VERSION 3.28)
 project(ironcast VERSION 0.6.0)
 
 set(CMAKE_CXX_STANDARD 23)
+# Position-independent, so the static libraries link into shared objects (e.g. Python modules)
+if(NOT DEFINED CMAKE_POSITION_INDEPENDENT_CODE) # Conan sets it from fPIC
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
 
 include(GNUInstallDirs)
 
@@ -60,6 +64,7 @@ find_package(function2 REQUIRED)
 find_package(yoga REQUIRED)
 find_package(stb REQUIRED)
 find_package(spdlog REQUIRED)
+find_package(fmt REQUIRED)
 find_package(PalSigslot REQUIRED)
 
 add_library(
@@ -85,6 +90,8 @@ target_link_libraries(
     PRIVATE
     # Only image.cpp decodes images.
     stb::stb
+    # Only table.cpp formats numbers (spdlog already uses this fmt).
+    fmt::fmt
 )
 
 # Native Wasm exceptions, as in the Emscripten Conan profile: JSPI (the WebGPU backend) can't suspend through the

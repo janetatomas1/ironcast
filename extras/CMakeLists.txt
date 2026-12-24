@@ -3,6 +3,10 @@ cmake_minimum_required(VERSION 3.28)
 project(ironcast-extras VERSION 0.6.0)
 
 set(CMAKE_CXX_STANDARD 23)
+# Position-independent, so the static libraries link into shared objects (e.g. Python modules)
+if(NOT DEFINED CMAKE_POSITION_INDEPENDENT_CODE) # Conan sets it from fPIC
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
