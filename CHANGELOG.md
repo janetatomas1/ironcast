@@ -53,6 +53,8 @@ exposed as `IRONCAST_VERSION` in `ironcast/version.hpp`. Plans live in [docs/roa
   and `items()` stay. Their items go through their own functions (`add_tab()`, `add_option()`, ...), which use
   `Widget::add`; the generic `add`/`adopt`/`own`/`remove` are hidden on them.
 - `RadioGroup::add_option()` and `remove_option()` take effect on the next dispatch, like the tab and pane ones.
+- The static libraries are position-independent (`CMAKE_POSITION_INDEPENDENT_CODE`, unless Conan's `fPIC` sets
+  it), so they link into shared objects such as Python modules.
 
 ### Removed
 
