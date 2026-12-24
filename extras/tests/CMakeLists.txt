@@ -18,7 +18,8 @@ endif()
 
 # GUI tests: one executable, one CTest test (and process) per IRONCAST_TEST. Need ironcast built with
 # IRONCAST_TESTING and its OpenGL backend.
-if(TARGET ironcast::testing AND TARGET ironcast::opengl)
+# Off with IRONCAST_GUI_TESTS, like the core GUI tests (e.g. in the Emscripten builds).
+if(TARGET ironcast::testing AND TARGET ironcast::opengl AND (NOT DEFINED IRONCAST_GUI_TESTS OR IRONCAST_GUI_TESTS))
     add_executable(extras_gui_tests main.cpp)
     target_link_libraries(extras_gui_tests PRIVATE ironcast::testing ironcast::opengl)
     if(TARGET ironcast::inspector)
