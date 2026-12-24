@@ -9,6 +9,7 @@ set(
     color_test
     actionmanager_test
     pluginmanager_test
+    hooks_test
 )
 
 foreach(test ${IRONCAST_TESTS})

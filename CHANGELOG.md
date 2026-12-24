@@ -16,6 +16,9 @@ exposed as `IRONCAST_VERSION` in `ironcast/version.hpp`. Plans live in [docs/roa
   they are safe from anywhere, even a child's callback. Members passed a parent are still only laid out, and
   detached if the parent dies first.
 
+- `Widget::on_create()`, `on_free()`, `on_init()`, `on_destroy()`: global signals for every widget, e.g. for
+  language bindings.
+
 ### Changed
 
 - `Widget::parent()` is stored, not read from the Yoga tree, so widgets drawn outside Yoga have one too.

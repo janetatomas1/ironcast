@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "ironcast/layout.hpp"
+#include "ironcast/signal.hpp"
 #include "ironcast/style.hpp"
 
 namespace ironcast {
@@ -147,6 +148,14 @@ namespace ironcast {
         // Overrides call the base version to keep reaching the children.
         virtual void init();
         virtual void destroy();
+
+        // Emitted for every widget (e.g. for bindings). Create/free run in Widget's constructor/destructor, so a
+        // subclass's members don't exist yet / anymore; init after the children's, destroy before them.
+        static Signal<Widget&>& on_create();
+        static Signal<Widget&>& on_free();
+        static Signal<Widget&>& on_init();
+        static Signal<Widget&>& on_destroy();
+
         // Natural size for Yoga, called only for widgets that enabled measuring (leaves).
         virtual ImVec2 measure(float width, YGMeasureMode widthMode, float height, YGMeasureMode heightMode);
         [[nodiscard]] uint64_t id() const;

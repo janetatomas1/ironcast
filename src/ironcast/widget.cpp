@@ -24,12 +24,20 @@ namespace ironcast {
             parent_ = parent;
             parent->layout().add_child(layout());
         }
+
+        on_create()(*this);
     }
 
     Widget::~Widget() {
+        on_free()(*this);
         release_children();
         registry_.erase(id_);
     }
+
+    Signal<Widget&>& Widget::on_create() { static Signal<Widget&> signal; return signal; }
+    Signal<Widget&>& Widget::on_free() { static Signal<Widget&> signal; return signal; }
+    Signal<Widget&>& Widget::on_init() { static Signal<Widget&> signal; return signal; }
+    Signal<Widget&>& Widget::on_destroy() { static Signal<Widget&> signal; return signal; }
 
     void Widget::release_children() {
         // Owned children first: each leaves the Yoga tree while this node still exists.
@@ -100,18 +108,19 @@ namespace ironcast {
         layout_.mark_dirty();
     }
 
-
-
-
     void Widget::init() {
         for (size_t i = 0; i < layout_.child_count(); ++i) {
             auto owner = layout_.child(i)->widget();
             IRONCAST_DEBUG_ASSERT(owner != nullptr, "Widget::init: child Layout has no owner", i);
             owner->init();
         }
+
+        on_init()(*this);
     }
 
     void Widget::destroy() {
+        on_destroy()(*this);
+
         // Reverse of init(): later children may depend on earlier ones.
         for (size_t i = layout_.child_count(); i-- > 0;) {
             auto owner = layout_.child(i)->widget();
